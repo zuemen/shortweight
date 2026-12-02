@@ -24,12 +24,12 @@ Morpho Blue 的介面檔寫明「The token balance of Morpho should only decreas
 | 建議 LLTV（新市場） | 62.5% | Unknown |
 | GuardedMarketCreator 建新市場 | 擋下（AssumptionsViolated） | 建立成功 |
 
-| 品質門檻 | 數字 |
+| 品質門檻（實測 2026-12-02，commit d129875；原始輸出見 `docs/品質門檻_20261202.md`） | 數字 |
 |---|---|
 | 突變測試 | 8 種代幣變體，抓到 8／8（`out-reports/mutation.json`） |
-| `forge coverage`（src/） | 行 100%（93/93）、分支 100%（20/20） |
-| invariant 測試 | 3 條（權限名單變了 `isFresh` 一定 false 等），各 128 runs × 32 depth |
-| slither 0.11.6 | High 0、Medium 0、Low 3（見 `docs/數字出處.md`） |
+| `forge coverage`（src/，門檻 ≥ 90%） | 行 100%（93/93）、分支 100%（20/20） |
+| invariant 測試（ShortweightRegistry） | 3 條（權限名單變了 `isFresh` 一定 false 等），各 128 runs × 32 depth，0 revert |
+| slither 0.11.6（門檻：無 High） | High 0、Medium 0、Low 3、Informational 1 |
 
 ## 怎麼跑
 ```bash
