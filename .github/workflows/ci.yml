@@ -14,5 +14,15 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: 個資掃描
         run: python3 scripts/pii_scan.py .
-      # - name: 建置與測試
-      #   run: <照 README「怎麼跑」填>
+      - name: 安裝 Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.7.1
+      - name: 子模組（forge-std）
+        run: git submodule update --init --recursive
+      - name: 合約單元、invariant、突變測試（分叉體檢沒設 SW_CONFIG 時自動跳過）
+        run: forge test
+      - name: 合約覆蓋率（src/）
+        run: forge coverage --no-match-coverage "test|script|lib" --ir-minimum --report summary
+      - name: F3 算法測試
+        run: python3 -I -m unittest discover -s tools/tests -p "test_*.py"
