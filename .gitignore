@@ -9,3 +9,7 @@ node_modules/
 __pycache__/
 dist/
 .DS_Store
+out/
+cache/
+broadcast/*/31337/
+anvil-state/*.json
