@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortweight — pre-listing token check</title>
+<meta name="description" content="Tests a token against the lending protocol's own token assumptions on a fork, before curators list it as collateral.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="mark" href="#check">Shortweight</a>
+    <nav class="tabs" aria-label="Views">
+      <a href="#check" data-tab="check">Check</a>
+      <a href="#report" data-tab="report">Report</a>
+      <a href="#registry" data-tab="registry">Registry</a>
+    </nav>
+    <span class="sim-tag" id="simTag">LOCAL FORK SIMULATION</span>
+  </div>
+</header>
+
+<main>
+  <!-- Check -->
+  <section id="view-check" class="view" hidden>
+    <h1 class="page-title">Check a token before listing it as collateral</h1>
+    <p class="lede">Runs the token assumptions written in Morpho Blue's own interface file against the token's code and holders on a fork of Robinhood Chain.</p>
+
+    <form id="checkForm" class="check-form" autocomplete="off">
+      <label for="addr" class="label">Token address on Robinhood Chain (4663)</label>
+      <div class="row">
+        <input id="addr" class="mono addr-input" inputmode="text" spellcheck="false" placeholder="0x…" aria-describedby="addrMeta">
+        <button type="submit" class="btn btn-primary">Run check</button>
+      </div>
+      <p id="addrMeta" class="meta mono" aria-live="polite"></p>
+      <div class="row examples">
+        <span class="label-inline">Examples</span>
+        <button type="button" class="btn" data-example="NVDA">NVDA</button>
+        <button type="button" class="btn" data-example="WETH">WETH (control)</button>
+        <label class="label-inline" for="blockSel">Fork block</label>
+        <select id="blockSel" class="mono"></select>
+      </div>
+    </form>
+
+    <div id="runArea" hidden>
+      <p class="precomputed mono" id="precomputed"></p>
+      <ol class="run-list" id="runList" aria-live="polite"></ol>
+      <p id="runDone" hidden><a class="btn btn-primary" id="openReport" href="#report">Read the report</a></p>
+    </div>
+    <div id="notPre" class="notpre" hidden>
+      <p><strong>Not precomputed</strong> — run locally:</p>
+      <pre class="mono cmd" id="notPreCmd"></pre>
+    </div>
+  </section>
+
+  <!-- Report -->
+  <section id="view-report" class="view" hidden>
+    <div id="reportBody"></div>
+  </section>
+
+  <!-- Registry -->
+  <section id="view-registry" class="view" hidden>
+    <div id="registryBody"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Local fork simulation — not a live incident · Capability, not prediction · Not financial or listing advice · Assumptions sourced from <a href="https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120">Morpho docs</a></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
