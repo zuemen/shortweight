@@ -1,0 +1,22 @@
+{
+ "reports": [
+  {
+   "file": "NVDA-127835253.json",
+   "token": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+   "tokenSymbol": "NVDA",
+   "forkBlock": 127835253,
+   "forkTimestampUtc": "2026-12-02T02:47:11Z",
+   "violated": 1,
+   "reportHash": "0x53b5df23420027849ab25df51fab96ae87db04bf0c5f865239b4ea51d63c3ccc"
+  },
+  {
+   "file": "WETH-127838612.json",
+   "token": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+   "tokenSymbol": "WETH",
+   "forkBlock": 127838612,
+   "forkTimestampUtc": "2026-12-02T02:52:49Z",
+   "violated": 0,
+   "reportHash": "0x8f4b855066eb68cd2ae6d74b0fc2e1eb4ba08e5debd2494465fff6862bc12ab1"
+  }
+ ]
+}

@@ -8,6 +8,9 @@ solc_version = "0.8.28"
 optimizer = true
 optimizer_runs = 200
 evm_version = "cancun"
+# 分叉體檢測試的 JSON 組裝變數多，只對它開 via-ir；合約本體與其他測試照一般編譯
+additional_compiler_profiles = [{ name = "via-ir", via_ir = true }]
+compilation_restrictions = [{ paths = "test/fork/**", via_ir = true }]
 # 分叉測試讀設定檔、寫原始結果；只開這兩個資料夾
 fs_permissions = [
   { access = "read", path = "./config" },
