@@ -223,6 +223,7 @@ def main() -> int:
     cfg_path = ROOT / "config" / f"{raw['symbol']}.json"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
     rep = build(raw, asm, cfg)
+    Path(a.outdir).mkdir(parents=True, exist_ok=True)  # 輸出資料夾不存在時自己建（例如 $TEMP/swrep）
     out = Path(a.outdir) / f"{raw['symbol']}-{raw['forkBlock']}.json"
     out.write_text(json.dumps(rep, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 

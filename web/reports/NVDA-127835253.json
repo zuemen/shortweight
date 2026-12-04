@@ -2672,6 +2672,7 @@
   "Positions come from the Morpho API list and are re-read on-chain at the fork block; positions missing from the API list are not replayed.",
   "Supply cap assumes the current deposit and position mix scales linearly (F3 2.1).",
   "Assumption values x, b and A are demo values until the owner sets them.",
+  "Upgradeable tokens (proxy or beacon) can change code later; this check covers the code at the fork block only.",
   "Prices use the market oracle in USDG; 1 USDG is treated as 1 USD for the USD figure."
  ],
  "sources": [
@@ -2706,11 +2707,11 @@
    "date": null
   }
  ],
- "reportHash": "0x53b5df23420027849ab25df51fab96ae87db04bf0c5f865239b4ea51d63c3ccc",
+ "reportHash": "0x374a33d04768169225609baa5d58c3abe5514a7e2af8368de9a403d49a0994dd",
  "registryTx": {
   "network": "local anvil (chain 31337)",
   "registry": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-  "txHash": "0x6a063073d8fcdb6538538fbe58a1bd8cb4aca16eb24b1b2d30eb87e89590c9cf",
+  "txHash": "0x9bb48ea276be0cb8c2d97fdc3cd58b225c60dff1df3a3630c92528b810e9ad34",
   "block": 3
  }
 }

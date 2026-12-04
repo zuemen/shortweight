@@ -35,7 +35,7 @@ Morpho Blue 的介面檔寫明「The token balance of Morpho should only decreas
 ```bash
 git submodule update --init --recursive
 forge test                                    # 單元、invariant、突變測試（分叉體檢沒設 SW_CONFIG 會跳過）
-python -I -m unittest discover -s tools/tests -p "test_*.py"   # F3 算法
+python -I -m unittest discover -s tools/tests -p "test_*.py"   # F3 算法＋報告可重現（raw 重產須等於 web/reports）
 
 # 重跑報告裡的分叉體檢（公開節點約 11 分鐘後就不給舊區塊的狀態，所以 repo 附了 foundry 的狀態快取）
 mkdir -p ~/.foundry/cache/rpc/4663 && cp snapshots/rpc-cache/4663/127835253 ~/.foundry/cache/rpc/4663/
