@@ -1,6 +1,6 @@
-"""F3 算法測試：代入 F3_算法.md 第 1.3、2.2 節的示範值，並測邊界與 Unknown。
+"""F3 formula tests: the worked examples in sections 1.3 and 2.2 of the F3 method notes, plus edge cases and Unknown.
 
-跑法：python -I -m unittest discover -s tools/tests -t .
+Run: python -I -m unittest discover -s tools/tests -p "test_*.py"
 """
 import sys
 import unittest
@@ -15,17 +15,17 @@ E = [0, int(0.385e18), int(0.625e18), int(0.77e18), int(0.86e18), int(0.915e18),
 
 class LltvStar(unittest.TestCase):
     def test_doc_example_a(self):
-        # F3_算法.md 1.3 情境 A：L0 86%、x 15% → 77%
+        # method notes 1.3, case A: L0 86%, x 15% -> 77%
         r = lltv_star(E, int(0.86e18), Fraction(15, 100))
         self.assertEqual(r.value, int(0.77e18))
 
     def test_doc_example_b(self):
-        # 情境 B：L0 62.5%、x 5% → 62.5%（不用降）
+        # case B: L0 62.5%, x 5% -> 62.5% (no cut needed)
         r = lltv_star(E, int(0.625e18), Fraction(5, 100))
         self.assertEqual(r.value, int(0.625e18))
 
     def test_strict_inequality(self):
-        # l 必須嚴格小於 1 − x：x = 23% 時 1 − x = 77%，77% 不合格，退到 62.5%
+        # l must be strictly below 1 - x: at x = 23%, 1 - x = 77%, so 77% fails and 62.5% is chosen
         r = lltv_star(E, int(0.86e18), Fraction(23, 100))
         self.assertEqual(r.value, int(0.625e18))
 
@@ -50,8 +50,8 @@ class LltvStar(unittest.TestCase):
 
 
 class SupplyCap(unittest.TestCase):
-    # 2.2 代入例：Q 6,475.79 NVDA、P ≈ 177.7 USDG、B_aff 628,074、S_aff 716,768、A 1,000 萬、b 1% → ≈ 114,155 USDG
-    P = 1777 * 10**23  # 177.7 USDG/NVDA，Morpho 尺度 1e36 × 10^(6−18) = 1e24
+    # 2.2 worked example: Q 6,475.79 NVDA, P ~ 177.7 USDG, B_aff 628,074, S_aff 716,768, A 10M, b 1% -> ~114,155 USDG
+    P = 1777 * 10**23  # 177.7 USDG/NVDA; Morpho scale 1e36 × 10^(6-18) = 1e24
 
     def test_doc_example(self):
         r = supply_cap(
@@ -62,12 +62,14 @@ class SupplyCap(unittest.TestCase):
             a_total=10_000_000 * 10**6,
             b_ratio=Fraction(1, 100),
         )
-        self.assertEqual(r.inputs["V_risk"], 628_074 * 10**6)  # 被 B_aff 封頂
-        self.assertAlmostEqual(r.value / 1e6, 114_122.6, delta=50)  # 文件用 k≈0.876 四捨五入得 114,155
+        self.assertEqual(r.inputs["V_risk"], 628_074 * 10**6)  # capped by B_aff
+        self.assertEqual(r.inputs["boundBy"], "B_aff")
+        self.assertAlmostEqual(r.value / 1e6, 114_122.6, delta=50)  # the notes round k to 0.876 and get 114,155
 
     def test_value_below_borrow_uses_value(self):
         r = supply_cap(10**18, self.P, 10**15, 10**15, 10**12, Fraction(1, 100))
         self.assertEqual(r.inputs["V_risk"], 177_700_000)  # 1 NVDA × 177.7 USDG
+        self.assertEqual(r.inputs["boundBy"], "Q_risk")
 
     def test_unknown_when_input_missing(self):
         for i in range(6):
@@ -87,6 +89,11 @@ class SupplyCap(unittest.TestCase):
         a = supply_cap(10**18, self.P, 10**12, 10**12, 10**13, Fraction(1, 100)).value
         b = supply_cap(10**18, self.P, 10**12, 10**12, 10**13, Fraction(2, 100)).value
         self.assertEqual(b, 2 * a)
+
+
+    def test_tie_is_bound_by_q_risk(self):
+        r = supply_cap(10**18, self.P, 177_700_000, 10**12, 10**12, Fraction(1, 100))
+        self.assertEqual(r.inputs["boundBy"], "Q_risk")
 
 
 class Format(unittest.TestCase):

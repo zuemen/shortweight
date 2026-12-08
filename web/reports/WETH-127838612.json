@@ -86,11 +86,31 @@
  "stuckAmount": 0,
  "replay": null,
  "replays": [],
+ "shortfall": null,
+ "shortfallUsdg": null,
  "collateralUsd": null,
  "supplyCapUsdg": null,
  "supplyCapReason": "no balance-reducing function found, so the burn scenario does not apply",
  "supplyCapFormula": "",
  "supplyCapInputs": {},
+ "supplyCapQBasis": "stuck_ledger",
+ "supplyCapBoundBy": null,
+ "supplyCapByBasis": {
+  "stuck_ledger": {
+   "supplyCapUsdg": null,
+   "k": null,
+   "boundBy": null,
+   "reason": "no balance-reducing function found, so the burn scenario does not apply",
+   "inputs": {}
+  },
+  "ledger_gap": {
+   "supplyCapUsdg": null,
+   "k": null,
+   "boundBy": null,
+   "reason": "no balance-reducing function found, so the burn scenario does not apply",
+   "inputs": {}
+  }
+ },
  "maxLtvPct": null,
  "maxLtvReason": "no balance-reducing function found, so the burn scenario does not apply",
  "maxLtvFormula": "",
@@ -132,7 +152,8 @@
   "Supply cap assumes the current deposit and position mix scales linearly (docs/supply-cap-method.md).",
   "x, b and A are inputs; change them in config/assumptions.json.",
   "Upgradeable tokens (proxy or beacon) can change code later; this check covers the code at the fork block only.",
-  "Prices use the market oracle in USDG; 1 USDG is treated as 1 USD for the USD figure."
+  "Prices use the market oracle in USDG; 1 USDG is treated as 1 USD for the USD figure.",
+  "Withdrawals are replayed smallest position first; a different order changes which positions are stuck, not the shortfall."
  ],
  "sources": [
   {
@@ -156,7 +177,7 @@
    "date": "2026-12-02T02:52:49Z"
   },
   {
-   "field": "collateralUsd, supplyCapUsdg",
+   "field": "collateralUsd, supplyCapUsdg, shortfallUsdg",
    "source": "market oracle price() and market() totals on the fork",
    "date": "2026-12-02T02:52:49Z"
   },
@@ -166,11 +187,6 @@
    "date": null
   }
  ],
- "reportHash": "0x8c8e5b9d57061c8af79aea59af7c1ed72fad5c4ee923c00c806170f1d9b6d05d",
- "registryTx": {
-  "network": "local anvil (chain 31337)",
-  "registry": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-  "txHash": "0xe19a32ec82ed9a8608d346fd32250b4c012e6838bd0023bbce18f7e00548a1f7",
-  "block": 4
- }
+ "reportHash": "0x171caffd1cd0f6462cde1686e2ba9bcee727b8f02160f052944ce2f425037b0e",
+ "registryTx": null
 }

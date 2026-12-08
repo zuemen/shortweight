@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""產生一檔代幣的體檢設定檔 config/<SYMBOL>.json（唯讀；不送任何交易）。
+"""Write a token's check config, config/<SYMBOL>.json (read-only; sends no transactions).
 
-做三件事：
-1. Morpho 官方 GraphQL API：這檔代幣當擔保品的市場、有擔保品的部位（market id＋借款人地址）。
-2. 公開節點唯讀 eth_getLogs：代幣權限註冊合約的 RoleGranted／RoleRevoked，算出「現在」每個角色的持有者。
-3. 讀 beacon／EIP-1967 找實作合約（掃函式選擇器用）。
+It does four things:
+1. Morpho GraphQL API: markets that take this token as collateral, and positions with collateral (market id + borrower).
+2. Read-only eth_getLogs on the public node: RoleGranted/RoleRevoked on the token's access registry, to get each role's current holders.
+3. Beacon / EIP-1967 slots to find the implementation contract (used to scan function selectors).
+4. EnableLltv events on Morpho Blue to list candidate LLTVs (confirmed on the fork with isLltvEnabled).
 
-用法：python -I tools/make_config.py <代幣地址> <代號> [--rpc URL]
-只用標準函式庫＋本機 foundry 的 cast；所有網路請求都有 timeout，不帶任何個資。
+Usage: python -I tools/make_config.py <token address> <SYMBOL> [--rpc URL]
+SYMBOL must match ^[A-Za-z0-9._-]{1,16}$; it is checked before any network call.
+Standard library plus the local foundry `cast` only; every network request has a timeout and carries no personal data.
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -18,20 +21,22 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-RPC = "https://rpc.mainnet.chain.robinhood.com"  # Robinhood Chain 公開節點（chain ID 4663）
+RPC = "https://rpc.mainnet.chain.robinhood.com"  # Robinhood Chain public node (chain ID 4663)
 API = "https://api.morpho.org/graphql"
-MORPHO = "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010"  # Morpho Blue（鏈上事實清單 C-18）
-# 本機分叉裡替借款人還款用的 USDG 大戶（2026-11-11 研究時找到；只在本機分叉冒充，餘額不足時測試會改用 deal）
+MORPHO = "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010"  # Morpho Blue (on-chain fact list C-18)
+# Large USDG holder used to repay borrowers on the local fork (found during research on 2026-11-11; only impersonated
+# on the local fork; the test falls back to deal() if its balance is too low)
 USDG_WHALE = "0xf70da97812cb96acdf810712aa562db8dfa3dbef"
 ROLE_NAMES = [
     "DEFAULT_ADMIN_ROLE", "BURNER_ROLE", "ADMIN_BURNER_ROLE", "PAUSER_ROLE", "UNPAUSER_ROLE", "MINTER_ROLE",
     "MULTIPLIER_UPDATER_ROLE", "ORACLE_PAUSER_ROLE", "UPGRADER_ROLE", "FREEZER_ROLE", "BLACKLISTER_ROLE",
 ]
 LOG_CHUNK = 10_000_000
+SYMBOL_RE = re.compile(r"^[A-Za-z0-9._-]{1,16}$")
 
 
 def cast(*args: str) -> str:
-    """呼叫本機 cast；失敗丟例外。"""
+    """Run the local cast; raise on failure."""
     p = subprocess.run(["cast", *args], capture_output=True, text=True, timeout=90)
     if p.returncode != 0:
         raise RuntimeError(p.stderr.strip()[-300:])
@@ -74,7 +79,7 @@ def rpc_call(method: str, params: list, rpc: str):
 
 
 def logs_adaptive(address: str, topic: str, start: int, end: int, rpc: str) -> list:
-    """讀事件；節點逾時就把區間切半重試（Morpho 事件多，大區間會逾時）。"""
+    """Read logs; if the node times out, split the range in half and retry (Morpho emits many events, so wide ranges time out)."""
     try:
         return rpc_call("eth_getLogs", [{"address": address, "fromBlock": hex(start), "toBlock": hex(end),
                                          "topics": [topic]}], rpc)
@@ -86,13 +91,13 @@ def logs_adaptive(address: str, topic: str, start: int, end: int, rpc: str) -> l
 
 
 def role_holders(registry: str, head: int, rpc: str) -> dict[str, list[str]]:
-    """依事件順序套用 RoleGranted／RoleRevoked，回傳 {角色雜湊: [目前持有者]}。"""
+    """Apply RoleGranted/RoleRevoked in event order and return {role hash: [current holders]}."""
     granted = cast("keccak", "RoleGranted(bytes32,address,address)")
     revoked = cast("keccak", "RoleRevoked(bytes32,address,address)")
     events = []
     for start in range(0, head + 1, LOG_CHUNK):
         end = min(start + LOG_CHUNK - 1, head)
-        for topic in (granted, revoked):  # 一次只給一個 topic，公開節點才允許大範圍查詢
+        for topic in (granted, revoked):  # one topic per query, so the public node accepts a wide block range
             events += rpc_call("eth_getLogs", [{"address": registry, "fromBlock": hex(start), "toBlock": hex(end),
                                                 "topics": [topic]}], rpc)
     events.sort(key=lambda x: (int(x["blockNumber"], 16), int(x["logIndex"], 16)))
@@ -114,9 +119,11 @@ def main() -> int:
     ap.add_argument("--rpc", default=RPC)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
+    if not SYMBOL_RE.fullmatch(a.symbol):
+        ap.error(f"symbol {a.symbol!r} must match {SYMBOL_RE.pattern} (it is used as a file name)")
     token = cast("to-check-sum-address", a.token)
 
-    # 1. Morpho API：市場與部位
+    # 1. Morpho API: markets and positions
     mk = graphql('{ markets(first: 200, where: {chainId_in: [4663], collateralAssetAddress_in: ["%s"]}) '
                  '{ items { marketId lltv loanAsset { address symbol } } } }' % token)["markets"]["items"]
     ids = [m["marketId"] for m in mk]
@@ -133,7 +140,7 @@ def main() -> int:
             skip += 1000
     loan_tokens = sorted({m["loanAsset"]["address"] for m in mk})
 
-    # 2. 權限
+    # 2. Roles
     head = int(rpc_call("eth_blockNumber", [], a.rpc), 16)
     registry = try_call(token, "ACCESS_CONTROLLED_REGISTRY()(address)", a.rpc)
     names = {cast("keccak", n): n for n in ROLE_NAMES}
@@ -146,7 +153,7 @@ def main() -> int:
                 priv_roles.append(names.get(role, role))
                 priv_role_hashes.append(role)
 
-    # 3. 實作合約：beacon.implementation() → EIP-1967 實作槽 → 代幣本身
+    # 3. Implementation: beacon.implementation() -> EIP-1967 implementation slot -> the token itself
     impl = None
     beacon_slot = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50"
     impl_slot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc"
@@ -158,7 +165,7 @@ def main() -> int:
         impl = raw if int(raw, 16) else token
     impl = cast("to-check-sum-address", impl)
 
-    # 4. Morpho 已啟用的 LLTV：讀 EnableLltv(uint256) 事件列舉候選值（分叉上再用 isLltvEnabled 逐值確認）
+    # 4. LLTVs enabled on Morpho: list candidates from EnableLltv(uint256) events (each is confirmed on the fork with isLltvEnabled)
     topic = cast("keccak", "EnableLltv(uint256)")
     lltvs = {int(e["data"], 16) for e in logs_adaptive(MORPHO, topic, 0, head, a.rpc)}
 

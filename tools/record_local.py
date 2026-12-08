@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""把 web/reports/ 的體檢報告寫進「本機 anvil 鏈」上的 ShortweightRegistry，並匯出 web/registry.json 給網頁的 Registry 分頁。
+"""Record the reports in web/reports/ in a ShortweightRegistry on a local anvil chain, and export web/registry.json for the page's Registry tab.
 
-- 只用本機 anvil（chain 31337）與 anvil 預設、已解鎖的測試帳號（--unlocked），不讀、不用任何私鑰。
-- 不部署到任何測試網或主網。
+- Uses only a local anvil (chain 31337) and anvil's default unlocked test account (--unlocked); no private key is read or used.
+- Deploys nothing to any testnet or mainnet.
 
-用法：python -I tools/record_local.py [--port 8550]
+Usage: python -I tools/record_local.py [--port 8550]
 """
 from __future__ import annotations
 
