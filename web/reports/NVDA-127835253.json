@@ -49,7 +49,8 @@
    "evidence": "paused() reads false; pause() [0x8456cb59] by 0xFCcF56B674113d9C4eb0F9B3370930ceD9E6Ab23 made a transfer from the holder revert",
    "reason": "capability exists, not in use now",
    "title": "Issuer can pause or freeze",
-   "quote": "The token should not revert on `transfer` and `transferFrom` if balances and approvals are right. (liveness assumption: if broken, funds could get stuck)",
+   "quote": "The token should not revert on `transfer` and `transferFrom` if balances and approvals are right.",
+   "quoteNote": "IMorpho.sol lists this under the liveness assumptions: if it breaks, funds can get stuck.",
    "source": "https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120",
    "sourceLabel": "Morpho Blue IMorpho.sol L117-120"
   },
@@ -2650,13 +2651,13 @@
  ],
  "affectedMarketsOtherLoan": [],
  "assumptionValues": {
-  "status": "DEMO VALUES - owner has not decided yet (see 00_發想/F3_算法.md, last table)",
+  "status": "Example values for a lender with 10M USDG in assets",
   "x": "0.05",
-  "xNote": "burn scenario; 5% = the 2026-11-11 research snapshot ratio, not a forecast",
+  "xNote": "burn scenario as a share of Morpho's token balance",
   "b": "0.01",
   "bNote": "tolerable bad debt as a share of lender total assets A",
   "aUsdg": "10000000",
-  "aNote": "lender total assets; no vault chosen yet, so this is a user input (demo value)",
+  "aNote": "lender total assets in USDG (user input)",
   "qBasis": "stuck_ledger",
   "qBasisNote": "Q_risk = ledger collateral of positions that cannot withdraw (conservative); alternative is the ledger-minus-balance gap"
  },
@@ -2667,11 +2668,10 @@
  },
  "limitations": [
   "Local fork simulation: the burn is executed on an in-memory fork by impersonating a role holder; no mainnet transaction was sent.",
-  "Capability, not prediction: the issuer's terms allow reducing holdings, but this report does not claim it will happen.",
   "Burn-style functions are probed by known names (burn, adminBurn, burnFrom) and a 30-day time jump; a function with another name could be missed.",
   "Positions come from the Morpho API list and are re-read on-chain at the fork block; positions missing from the API list are not replayed.",
-  "Supply cap assumes the current deposit and position mix scales linearly (F3 2.1).",
-  "Assumption values x, b and A are demo values until the owner sets them.",
+  "Supply cap assumes the current deposit and position mix scales linearly (docs/supply-cap-method.md).",
+  "x, b and A are inputs; change them in config/assumptions.json.",
   "Upgradeable tokens (proxy or beacon) can change code later; this check covers the code at the fork block only.",
   "Prices use the market oracle in USDG; 1 USDG is treated as 1 USD for the USD figure."
  ],
@@ -2703,15 +2703,15 @@
   },
   {
    "field": "x, b, A",
-   "source": "config/assumptions.json (demo values)",
+   "source": "config/assumptions.json",
    "date": null
   }
  ],
- "reportHash": "0x374a33d04768169225609baa5d58c3abe5514a7e2af8368de9a403d49a0994dd",
+ "reportHash": "0xee96dfc354d9e293624e5aeede2c4c789554d7329e1d6c63f6ee79b32dda147f",
  "registryTx": {
   "network": "local anvil (chain 31337)",
   "registry": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-  "txHash": "0x9bb48ea276be0cb8c2d97fdc3cd58b225c60dff1df3a3630c92528b810e9ad34",
+  "txHash": "0xaf3ea0e470d22dd987f721b617d1472e61452c3afbee9e17397830007b2460b6",
   "block": 3
  }
 }

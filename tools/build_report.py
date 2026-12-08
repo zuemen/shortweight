@@ -43,8 +43,8 @@ ASSUMPTIONS = {
     },
     "A4": {
         "title": "Issuer can pause or freeze",
-        "quote": "The token should not revert on `transfer` and `transferFrom` if balances and approvals are right. "
-                 "(liveness assumption: if broken, funds could get stuck)",
+        "quote": "The token should not revert on `transfer` and `transferFrom` if balances and approvals are right.",
+        "quoteNote": "IMorpho.sol lists this under the liveness assumptions: if it breaks, funds can get stuck.",
         "source": MORPHO_DOC, "sourceLabel": "Morpho Blue IMorpho.sol L117-120",
     },
     "A5": {
@@ -63,11 +63,10 @@ ASSUMPTIONS = {
 
 LIMITATIONS = [
     "Local fork simulation: the burn is executed on an in-memory fork by impersonating a role holder; no mainnet transaction was sent.",
-    "Capability, not prediction: the issuer's terms allow reducing holdings, but this report does not claim it will happen.",
     "Burn-style functions are probed by known names (burn, adminBurn, burnFrom) and a 30-day time jump; a function with another name could be missed.",
     "Positions come from the Morpho API list and are re-read on-chain at the fork block; positions missing from the API list are not replayed.",
-    "Supply cap assumes the current deposit and position mix scales linearly (F3 2.1).",
-    "Assumption values x, b and A are demo values until the owner sets them.",
+    "Supply cap assumes the current deposit and position mix scales linearly (docs/supply-cap-method.md).",
+    "x, b and A are inputs; change them in config/assumptions.json.",
     "Upgradeable tokens (proxy or beacon) can change code later; this check covers the code at the fork block only.",
     "Prices use the market oracle in USDG; 1 USDG is treated as 1 USD for the USD figure.",
 ]
@@ -203,7 +202,7 @@ def build(raw: dict, asm: dict, cfg: dict) -> dict:
             {"field": "role holders", "source": cfg.get("sources", {}).get("roles", ""), "date": cfg.get("queriedAtUtc")},
             {"field": "lltvEnabledPct", "source": "Morpho isLltvEnabled() on the fork; candidates from EnableLltv events", "date": ts},
             {"field": "collateralUsd, supplyCapUsdg", "source": "market oracle price() and market() totals on the fork", "date": ts},
-            {"field": "x, b, A", "source": "config/assumptions.json (demo values)", "date": None},
+            {"field": "x, b, A", "source": "config/assumptions.json", "date": None},
         ],
         "reportHash": None,
         "registryTx": None,

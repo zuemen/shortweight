@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shortweight — pre-listing token check</title>
+<title>Shortweight: pre-listing token check</title>
 <meta name="description" content="Tests a token against the lending protocol's own token assumptions on a fork, before curators list it as collateral.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +27,7 @@
   <!-- Check -->
   <section id="view-check" class="view" hidden>
     <h1 class="page-title">Check a token before listing it as collateral</h1>
-    <p class="lede">Runs the token assumptions written in Morpho Blue's own interface file against the token's code and holders on a fork of Robinhood Chain.</p>
+    <p class="lede">Runs Morpho Blue's own token assumptions against a token's code and role holders on a fork of Robinhood Chain, an Arbitrum chain.</p>
 
     <form id="checkForm" class="check-form" autocomplete="off">
       <label for="addr" class="label">Token address on Robinhood Chain (4663)</label>
@@ -51,7 +51,7 @@
       <p id="runDone" hidden><a class="btn btn-primary" id="openReport" href="#report">Read the report</a></p>
     </div>
     <div id="notPre" class="notpre" hidden>
-      <p><strong>Not precomputed</strong> — run locally:</p>
+      <p>This token is not in the precomputed list. Run it locally:</p>
       <pre class="mono cmd" id="notPreCmd"></pre>
     </div>
   </section>
@@ -68,7 +68,7 @@
 </main>
 
 <footer class="foot">
-  <p>Local fork simulation — not a live incident · Capability, not prediction · Not financial or listing advice · Assumptions sourced from <a href="https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120">Morpho docs</a></p>
+  <p>Results come from a local fork; nothing was sent to mainnet. Not financial advice. Assumptions quoted from Morpho Blue's <a href="https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120">IMorpho.sol</a>.</p>
 </footer>
 <script src="app.js"></script>
 </body>

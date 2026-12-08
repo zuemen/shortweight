@@ -79,7 +79,7 @@
     const id = $("#blockSel").value || stem(list[list.length - 1].file);
     const rep = await getJSON(`reports/${id}.json`);
     setTag(rep.forkBlock);
-    $("#precomputed").textContent = `Precomputed on fork block ${rep.forkBlock} (${rep.forkTimestampUtc.replace("T", " ").replace("Z", " UTC")}) — playing stored results, not re-running the fork.`;
+    $("#precomputed").textContent = `Precomputed on fork block ${rep.forkBlock} (${rep.forkTimestampUtc.replace("T", " ").replace("Z", " UTC")}) . Playing stored results; the fork is not re-run here.`;
     const ol = $("#runList");
     ol.innerHTML = rep.results
       .map((r) => `<li><span class="id">${esc(r.id)}</span><span>${esc(r.title)}</span><span class="res">${st("RUN").replace(">RUN<", ">Running…<")}</span></li>`)
@@ -108,7 +108,7 @@
 
     host.innerHTML = `
       <div class="rep-head">
-        <h1>${sym} — pre-listing check against Morpho Blue's token assumptions</h1>
+        <h1>${sym}: pre-listing check against Morpho Blue's token assumptions</h1>
         <p class="sub">Results from a local fork; no mainnet transactions were sent.</p>
         <p class="sub mono">Token <button class="addr-copy" data-copy="${esc(rep.token)}" title="Copy full address">${short(rep.token)}</button>
           · Chain ${rep.chainId} · Fork block ${rep.forkBlock} · ${esc(rep.forkTimestampUtc.replace("T", " ").replace("Z", " UTC"))} · ${esc(rep.reportId)}</p>
@@ -124,7 +124,7 @@
           <div class="n" id="info-pos" hidden>${esc(srcOf("positions"))}</div></div>
         <div><div class="k">Suggested supply cap</div>
           <div class="v">${rep.supplyCapUsdg !== null ? `${fmt(rep.supplyCapUsdg, 0)} <small>USDG</small>` : `<small>Unknown</small>`}</div>
-          <div class="n">Max LTV ${rep.maxLtvPct !== null ? `${fmt(rep.maxLtvPct)}%` : "Unknown"} · Max LTV applies to new markets only</div></div>
+          <div class="n">Max LTV ${rep.maxLtvPct !== null ? `${fmt(rep.maxLtvPct)}%` : "Unknown"} for a new market</div></div>
       </div>
 
       <h2>Assumptions</h2>
@@ -133,16 +133,17 @@
         <details class="asm" ${r.status === "FAIL" ? "open" : ""}>
           <summary><span class="id">${esc(r.id)}</span><span>${esc(r.title)}</span>${st(r.status)}</summary>
           <div class="body">
-            <blockquote>“${esc(r.quote)}” — <a href="${esc(r.source)}">${esc(r.sourceLabel)}</a></blockquote>
+            <blockquote>“${esc(r.quote)}” <a href="${esc(r.source)}">${esc(r.sourceLabel)}</a></blockquote>
+            ${r.quoteNote ? `<p class="why">${esc(r.quoteNote)}</p>` : ""}
             ${r.evidence ? `<p class="ev">${esc(r.evidence)}</p>` : ""}
             ${r.reason ? `<p class="why">${esc(r.reason)}</p>` : ""}
           </div>
         </details>`).join("")}
       </div>
-      ${rep.burnerRoleHolders ? `<p class="section-note">BURNER_ROLE holders on the fork: ${rep.burnerRoleHolders}. Role-holder list hash ${short(rep.roleHoldersHash)} is stored with the check; if the list changes, the check is marked stale.</p>` : ""}
+      ${rep.burnerRoleHolders ? `<p class="section-note">BURNER_ROLE holders on the fork: ${rep.burnerRoleHolders}. A1 tries every role assignment as the caller, so an address with two roles is counted twice. Role-holder list hash ${short(rep.roleHoldersHash)} is stored with the check; if the list changes, the check is marked stale.</p>` : ""}
 
       <h2>Withdrawal replay</h2>
-      <p class="section-note">Simulated: issuer burn via BURNER_ROLE on a fork. Shows the capability exists, not that it will happen.</p>
+      <p class="section-note">Scenario: a role holder burns from Morpho's balance on the fork.</p>
       <div id="replay"></div>
 
       <h2>Recommendation</h2>
@@ -163,7 +164,7 @@
 
       <h2>Limitations and assumptions</h2>
       <ul class="limits">${rep.limitations.map((l) => `<li>${esc(l)}</li>`).join("")}
-        <li>Scenario values: x = ${esc(rep.assumptionValues.x)}, b = ${esc(rep.assumptionValues.b)}, A = ${esc(rep.assumptionValues.aUsdg)} USDG — ${esc(rep.assumptionValues.status)}</li></ul>
+        <li>Scenario values: x = ${esc(rep.assumptionValues.x)}, b = ${esc(rep.assumptionValues.b)}, A = ${esc(rep.assumptionValues.aUsdg)} USDG. ${esc(rep.assumptionValues.status)}.</li></ul>
 
       <h2>Sources</h2>
       <div class="tbl-wrap"><table class="sources"><thead><tr><th>Field</th><th>Source</th><th>Date</th></tr></thead>
@@ -184,7 +185,7 @@
       note.hidden = false;
       note.innerHTML = tx
         ? `Already recorded on ${esc(tx.network)} · registry ${short(tx.registry)} · tx <span class="mono">${short(tx.txHash)}</span> · <a href="#registry/${esc(rep.reportHash)}">open in Registry</a>`
-        : "Not recorded yet. Run tools/record_local.py.";
+        : "Not recorded yet.";
     });
     renderReplay(rep, rep.replay);
   }
@@ -220,10 +221,10 @@
     const order = rp.positions.map((p, i) => i);
     const okIdx = order.filter((i) => rp.positions[i].withdrawn);
     const stuckIdx = order.filter((i) => !rp.positions[i].withdrawn);
-    // 照網頁設計規範：領得到的共用 2.7 秒、停 500ms、卡住的共用 2.4 秒
+    // Timing: withdrawable cells share 2.7 s, pause 500 ms, stuck cells share 2.4 s
     const okMs = okIdx.length ? Math.min(80, Math.max(10, 2700 / okIdx.length)) : 0;
     const stMs = stuckIdx.length ? Math.min(400, 2400 / stuckIdx.length) : 0;
-    const seq = rp.positions.map((p, i) => i); // 提領順序就是陣列順序
+    const seq = rp.positions.map((p, i) => i); // withdrawal order is the array order
     let step = 0, paused = false, balance = rp.balanceAfterBurn;
 
     const finalText = () =>
@@ -279,7 +280,7 @@
     if (reduced) { while (step < seq.length) { paint(seq[step]); step++; } finish(); } else play();
   }
 
-  // 內帳 vs 實際餘額：兩條橫條（以扣量前內帳為全長），缺口用斜線；隨提領一起變短
+  // Ledger vs actual balance: two bars scaled to the pre-burn ledger, shortfall hatched; both shrink as positions withdraw
   function chartSvg(rp) {
     return `<div class="bars" aria-label="Ledger versus actual balance during the replay">
       <div class="bar-row"><span class="bar-k">Owed to remaining positions</span><span class="bar-track"><span class="bar-fill ledger" id="barLedger"></span></span><span class="bar-v mono" id="barLedgerV"></span></div>
@@ -292,7 +293,7 @@
   async function renderRegistry(focusHash) {
     const host = $("#registryBody");
     let reg;
-    try { reg = await getJSON("registry.json"); } catch { host.innerHTML = "<p>No registry export yet (run tools/record_local.py).</p>"; return; }
+    try { reg = await getJSON("registry.json"); } catch { host.innerHTML = "<p>No registry records yet.</p>"; return; }
     const rows = reg.checks.slice().sort((a, b) => a.recordedAtUtc.localeCompare(b.recordedAtUtc) || a.forkBlock - b.forkBlock);
     host.innerHTML = `
       <h1 class="page-title">Registry</h1>

@@ -18,7 +18,7 @@ WEB_DIR = ROOT / "web" / "reports"
 
 # 有 raw、但刻意不放進 web/reports 的檔案（要寫理由；新增 raw 而沒有報告會讓測試失敗）
 NOT_PUBLISHED = {
-    # 同一天較早的 NVDA 分叉區塊，只當「公開節點過期後用快取重跑」的證據（docs/數字出處.md 第一節）；
+    # 同一天較早的 NVDA 分叉區塊，只當「公開節點過期後用快取重跑」的證據（docs/sources.md 第 1 節）；
     # 對外報告用 127835253。
     "NVDA-127832692",
 }

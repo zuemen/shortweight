@@ -2,7 +2,7 @@
 """把 web/reports/ 的體檢報告寫進「本機 anvil 鏈」上的 ShortweightRegistry，並匯出 web/registry.json 給網頁的 Registry 分頁。
 
 - 只用本機 anvil（chain 31337）與 anvil 預設、已解鎖的測試帳號（--unlocked），不讀、不用任何私鑰。
-- 不部署到任何測試網或主網；要上測試網由本人決定部署鏈之後再做。
+- 不部署到任何測試網或主網。
 
 用法：python -I tools/record_local.py [--port 8550]
 """
@@ -78,9 +78,9 @@ def main() -> int:
                 "txHash": tx["transactionHash"], "isFresh": fresh == "true", "report": r["file"],
             })
         registry = {
-            "network": "local anvil (chain 31337) - not a public testnet",
+            "network": "local anvil (chain 31337)",
             "registry": reg, "deployTx": dep.get("transactionHash"), "maxAgeSeconds": MAX_AGE,
-            "note": "Recorded with an anvil default test account. A public testnet deployment waits for the owner's chain decision.",
+            "note": "Recorded on a local chain with an anvil test account.",
             "checks": rows,
         }
         (ROOT / "web/registry.json").write_text(json.dumps(registry, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

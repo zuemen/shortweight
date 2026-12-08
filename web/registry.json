@@ -1,12 +1,12 @@
 {
- "network": "local anvil (chain 31337) - not a public testnet",
+ "network": "local anvil (chain 31337)",
  "registry": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
  "deployTx": "0x215b6877d6cf7df12762ee74f3474ebd88b20c3e584e2eed67d89aad2d4fb162",
  "maxAgeSeconds": 604800,
- "note": "Recorded with an anvil default test account. A public testnet deployment waits for the owner's chain decision.",
+ "note": "Recorded on a local chain with an anvil test account.",
  "checks": [
   {
-   "recordedAtUtc": "2026-12-04T03:12:02Z",
+   "recordedAtUtc": "2026-12-08T04:34:18Z",
    "token": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
    "tokenSymbol": "NVDA",
    "forkBlock": 127835253,
@@ -16,14 +16,14 @@
    "positionsTotal": 95,
    "supplyCapUsdg": 118125.72,
    "maxLtvPct": 62.5,
-   "reportHash": "0x374a33d04768169225609baa5d58c3abe5514a7e2af8368de9a403d49a0994dd",
+   "reportHash": "0xee96dfc354d9e293624e5aeede2c4c789554d7329e1d6c63f6ee79b32dda147f",
    "roleHoldersHash": "0x41fdc03bf67de030cf2725856fdcbcf9d4e8970f702ffa55e25b27c9fdfe4843",
-   "txHash": "0x9bb48ea276be0cb8c2d97fdc3cd58b225c60dff1df3a3630c92528b810e9ad34",
+   "txHash": "0xaf3ea0e470d22dd987f721b617d1472e61452c3afbee9e17397830007b2460b6",
    "isFresh": true,
    "report": "NVDA-127835253.json"
   },
   {
-   "recordedAtUtc": "2026-12-04T03:12:02Z",
+   "recordedAtUtc": "2026-12-08T04:34:19Z",
    "token": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
    "tokenSymbol": "WETH",
    "forkBlock": 127838612,
@@ -33,9 +33,9 @@
    "positionsTotal": 70,
    "supplyCapUsdg": null,
    "maxLtvPct": null,
-   "reportHash": "0x8f4b855066eb68cd2ae6d74b0fc2e1eb4ba08e5debd2494465fff6862bc12ab1",
+   "reportHash": "0x8c8e5b9d57061c8af79aea59af7c1ed72fad5c4ee923c00c806170f1d9b6d05d",
    "roleHoldersHash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
-   "txHash": "0xd8fcbbe5c35ddfb8cbbf838ae7bb633766e1b2bfd7a23a183288bdbb61ddafb5",
+   "txHash": "0xe19a32ec82ed9a8608d346fd32250b4c012e6838bd0023bbce18f7e00548a1f7",
    "isFresh": true,
    "report": "WETH-127838612.json"
   }

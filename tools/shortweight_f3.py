@@ -1,4 +1,4 @@
-"""F3：建議 LLTV 與建議 supply cap（算法依 00_發想/F3_算法.md）。
+"""F3：建議 LLTV 與建議 supply cap（算法見 docs/supply-cap-method.md）。
 
 所有金額用整數最小單位計算（代幣 18 位、USDG 6 位），比例用 Fraction，避免浮點誤差。
 讀不到的輸入一律回傳 Unknown（value=None）並附原因，不用預設值補。
