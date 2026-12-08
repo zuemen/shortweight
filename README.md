@@ -18,7 +18,7 @@ The NVDA stock token on Robinhood Chain has `burn(address,uint256)`. At fork blo
 
 On the fork, a 5% burn leaves Morpho 224.51 NVDA short of what its ledger owes depositors. Replayed smallest position first, 94 positions withdraw in full and the last one (3,212.29 NVDA) cannot withdraw in full. A different order changes who is stuck, not the size of the shortfall. Even a 1% burn leaves that position stuck; it is 63.4% of Morpho's NVDA balance.
 
-The burn function is an issuer control behind the token's role registry. This is a capability; no burn of a holder's balance has been observed.
+The burn function is an issuer control behind the token's role registry. This is a capability shown on a fork; we have not scanned the chain for past burns against holders.
 
 The token is not broken. It does what its issuer designed it to do. The gap is that a lender's written assumptions and a token's actual capabilities are never checked against each other before listing.
 
@@ -26,7 +26,7 @@ The token is not broken. It does what its issuer designed it to do. The gap is t
 
 | Work | What it does | What it leaves open |
 |---|---|---|
-| Audit findings on balance changes outside transfers ([example: Immunefi, Alchemix v3](https://reports.immunefi.com/alchemix-v3/57544-sc-high-mytsharesdeposited-is-not-reduced-upon-fee-transfers-to-protocol)) | Treats tokens that change balances outside transfers as a known class of bug in vault accounting | A review item; not run against a lender's live positions |
+| Audit findings where a vault's recorded balance and its real token balance drift apart ([example: Immunefi, Alchemix v3](https://reports.immunefi.com/alchemix-v3/57544-sc-high-mytsharesdeposited-is-not-reduced-upon-fee-transfers-to-protocol)) | Treats a gap between recorded and real balances as a known class of bug in vault accounting | A review item; not run against a lender's live positions |
 | LlamaRisk listing assessments for Aave ([Aave governance thread](https://governance.aave.com/t/coinbase-b20-equities-on-base-assessments/25690)) | Manual review that cites the prospectus page by page; the thread also collects re-evaluations after material changes | Manual, written for Coinbase B20 equities on Aave and Base |
 | Lendora, an earlier HackQuest Arbitrum project ([project page](https://arbitrum-nyc.hackquest.io/projects/Lendora)) | Stock lending on Morpho Blue on Robinhood Chain; adds a volatility buffer to the price ahead of earnings | Scheduled market events, not issuer changes to balances |
 | Shortweight | Takes the protocol's own written assumptions, runs them on a fork against the issuer's actual role holders, replays withdrawals, and stores a result that a market-creation contract can read | |

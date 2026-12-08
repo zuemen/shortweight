@@ -16,14 +16,16 @@ Morpho Blue 的介面檔寫明擔保品代幣要符合的條件：
 
 Morpho Blue 不需許可，鏈上沒有任何機制強制這條假設；任何人都能替任何代幣開市場，由策展人決定上架什麼。
 
-Robinhood Chain 上的 NVDA 股票代幣有 `burn(address,uint256)`。在分叉區塊 127,835,253（2026-12-02），代幣的權限持有者可以直接扣 Morpho 的餘額。同一區塊 Morpho 持有 5,067.01 NVDA、有擔保品的部位 95 個。發行人扣 5% 後，其他 94 個部位都領得完，最大的一個（3,212.29 NVDA）領不到。
+Robinhood Chain 上的 NVDA 股票代幣有 `burn(address,uint256)`。在分叉區塊 127,835,253（2026-12-02），代幣的權限持有者可以直接扣 Morpho 的餘額。同一區塊 Morpho 持有 5,067.01 NVDA、有擔保品的部位 95 個，有 3 個權限持有者可以對 Morpho 的餘額呼叫 `burn`。
+
+在分叉上扣 5% 後，Morpho 比帳上欠存款人的少 224.51 NVDA。由小到大重播提領時，94 個部位領得完，最後一個（3,212.29 NVDA）領不完；換提領順序只會換人卡住，缺口大小不變。這是分叉上示範的能力；我們沒有掃描鏈上過去是否有對持有人的 burn。
 
 ## 怎麼運作
 
-1. 假設檢查（A1～A6）：`test/checks/AssumptionChecks.sol` 把 Morpho 寫的代幣假設（A1 餘額只因轉帳減少、A2 轉多少到多少、A3 轉帳不回呼）與發行人能力（A4 暫停／凍結、A5 乘數往下、A6 報價暫停旗標）寫成可對任何代幣、任何保管地址執行的檢查。
+1. 假設檢查（A1～A6）：`test/checks/AssumptionChecks.sol` 把 Morpho 寫的四條代幣假設寫成檢查：A1 餘額只因轉帳減少（IMorpho.sol L108-109）、A2 轉多少到多少（L111-112）、A3 轉帳不回呼（L110）、A4 轉帳不可 revert（L117-120，liveness 段）；另兩條看發行人能力：A5 乘數可往下調、A6 報價暫停旗標只是建議性質。可對任何代幣、任何保管地址在分叉上執行。
 2. 擠兌重播：在分叉上由權限持有者扣 0.1%、1%、5%、10%，所有部位由小到大提領，數誰領不到。
 3. 建議上限：`tools/shortweight_f3.py` 算建議 supply cap（USDG）與新市場的最高 LLTV，每個數字附算式；讀不到就寫 Unknown。算法見 [docs/supply-cap-method.md](../supply-cap-method.md)。
-4. 登錄合約：`src/ShortweightRegistry.sol` 記錄每次體檢，違反條數由合約從逐條結果數出，並存權限名單雜湊；名單變動或過期時 `isFresh` 回 false。
+4. 登錄合約：`src/ShortweightRegistry.sol` 記錄每次體檢，違反條數由合約從逐條結果數出，並存權限名單雜湊；有 checker 回報不同的名單雜湊或體檢過期時 `isFresh` 回 false。名單要有人重查並回報，鏈上不會自己偵測角色變動。
 5. 建市場前先查：`src/GuardedMarketCreator.sol` 只在代幣有未過期、沒有 FAIL、LLTV 不超過建議值的體檢時才呼叫 Morpho 的 `createMarket`。
 6. 報告頁：`web/` 讀預先算好的報告 JSON，分 Check、Report、Registry 三頁。
 
@@ -76,9 +78,9 @@ Robinhood Chain 上的 NVDA 股票代幣有 `burn(address,uint256)`。在分叉�
 
 ## 賽前既有與建置期新增
 
-條款允許在建置期延伸既有作品。短秤在 2026-12-02 開始寫，早於建置期；建置期 2027-02-08 開始前，到當時為止的內容會打 tag `pre-ArbitrumSP2027`，建置期的工作可用 `git diff pre-ArbitrumSP2027..HEAD --stat` 對照。
+條款允許在建置期延伸既有作品。repo 在 2026-11-12 建立（骨架：README、CI、個資掃描），檢查、合約與報告頁從 2026-12-02 開始寫，早於建置期；建置期 2027-02-08 開始前，到當時為止的內容會打 tag `pre-ArbitrumSP2027`，建置期的工作可用 `git diff pre-ArbitrumSP2027..HEAD --stat` 對照。
 
-賽前既有：假設檢查、擠兌重播、supply cap 算法、兩支合約、報告頁，以及更早的分叉研究腳本。
+賽前既有：假設檢查、擠兌重播、supply cap 算法、兩支合約、報告頁。repo 建立前做的分叉研究不在這裡。
 
 建置期預計新增：在 Arbitrum chain 公開部署並驗證原始碼、引用官方測試網 USDG 的建市場示範、登錄合約改用 ArbSys 記 L2 區塊號、以 Chainlink 官方報價對照 Morpho 市場預言機。
 
