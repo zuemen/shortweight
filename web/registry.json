@@ -1,12 +1,12 @@
 {
  "network": "local anvil (chain 31337)",
  "registry": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
- "deployTx": "0x215b6877d6cf7df12762ee74f3474ebd88b20c3e584e2eed67d89aad2d4fb162",
+ "deployTx": "0x03ef963fd0ec61ced276ea853273bc23564b7ffdcc39be2df8f706bf3636f2e4",
  "maxAgeSeconds": 604800,
  "note": "Recorded on a local chain with an anvil test account.",
  "checks": [
   {
-   "recordedAtUtc": "2026-12-08T07:08:40Z",
+   "recordedAtUtc": "2026-12-08T08:48:17Z",
    "token": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
    "tokenSymbol": "NVDA",
    "forkBlock": 127835253,
@@ -16,14 +16,14 @@
    "positionsTotal": 95,
    "supplyCapUsdg": 118125.72,
    "maxLtvPct": 62.5,
-   "reportHash": "0x611ef44fca573b937e6e205cb25bfdc94be55893e464fb9abbe68881efb560ae",
+   "reportHash": "0x59234616e98f8b98991c3ad7890e7a7e8b7392099ec9a12494d41c3dcc0e005f",
    "roleHoldersHash": "0x41fdc03bf67de030cf2725856fdcbcf9d4e8970f702ffa55e25b27c9fdfe4843",
-   "txHash": "0x1d695169f0c6cf1e459505edf2d814d53d2d7caa892fa352f72fd27ee45f2efd",
+   "txHash": "0xa4ca2a5bf8fcde9c54260d099e00a9d20f9c192e9d3163170849d17bd72248c9",
    "isFresh": true,
    "report": "NVDA-127835253.json"
   },
   {
-   "recordedAtUtc": "2026-12-08T07:08:41Z",
+   "recordedAtUtc": "2026-12-08T08:48:17Z",
    "token": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
    "tokenSymbol": "WETH",
    "forkBlock": 127838612,
@@ -33,9 +33,9 @@
    "positionsTotal": 70,
    "supplyCapUsdg": null,
    "maxLtvPct": null,
-   "reportHash": "0x8c8e5b9d57061c8af79aea59af7c1ed72fad5c4ee923c00c806170f1d9b6d05d",
+   "reportHash": "0x171caffd1cd0f6462cde1686e2ba9bcee727b8f02160f052944ce2f425037b0e",
    "roleHoldersHash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
-   "txHash": "0xe19a32ec82ed9a8608d346fd32250b4c012e6838bd0023bbce18f7e00548a1f7",
+   "txHash": "0xed4842ca291d41b3343f6d4e81d6ba4fd9ece361bf240a3d50bc9358771b51df",
    "isFresh": true,
    "report": "WETH-127838612.json"
   }

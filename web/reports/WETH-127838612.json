@@ -188,5 +188,10 @@
   }
  ],
  "reportHash": "0x171caffd1cd0f6462cde1686e2ba9bcee727b8f02160f052944ce2f425037b0e",
- "registryTx": null
+ "registryTx": {
+  "network": "local anvil (chain 31337)",
+  "registry": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "txHash": "0xed4842ca291d41b3343f6d4e81d6ba4fd9ece361bf240a3d50bc9358771b51df",
+  "block": 4
+ }
 }
