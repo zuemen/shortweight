@@ -41,7 +41,14 @@ S_cap  = b × A / k                  suggested supply cap (USDG)
 
 Losses cannot exceed what was borrowed, hence the `min` with B_aff. The cap assumes the current mix of deposits and positions scales linearly; this is listed in the report's limitations.
 
-`Q_risk` uses the ledger collateral of stuck positions. A looser alternative is the gap between Morpho's ledger and its actual balance; `qBasis` in `config/assumptions.json` names the one in use.
+`qBasis` in `config/assumptions.json` picks how `Q_risk` is measured:
+
+| qBasis | Q_risk |
+|---|---|
+| `stuck_ledger` (default, used in the report) | Ledger collateral of the positions that cannot withdraw in full in the replay at x |
+| `ledger_gap` | Shortfall at x: `max(0, ledger − balance after burn)`, which does not depend on the withdrawal order |
+
+Any other value stops the report build. The report computes both and lists them under `supplyCapByBasis`; `supplyCapUsdg` uses the one named by `qBasis`.
 
 ## 3. Worked example: NVDA at block 127,835,253
 
@@ -58,6 +65,15 @@ Inputs: x = 5%, b = 1%, A = 10,000,000 USDG (example values in `config/assumptio
 | LLTV* | max { l in E : l <= 62.5% and l < 95% } = 62.5% |
 
 E at this block: 0%, 38.5%, 62.5%, 77%, 86%, 91.5%, 94.5%, 96.5%, 98%.
+
+At this block Q_risk × P is larger than B_aff, so V_risk is capped at B_aff and k = B_aff / S_aff, the utilization of the affected market. The cap is then b × A divided by market utilization. For x from 1% to 10% the stuck position is the same, so the cap does not change with x.
+
+Comparison with the other basis (example inputs, same x, b and A; read from `supplyCapByBasis` in `web/reports/NVDA-127835253.json`):
+
+| qBasis | Bound by | k | S_cap |
+|---|---|---|---|
+| `stuck_ledger` (used) | B_aff | 0.8466 | 118,125.72 USDG |
+| `ledger_gap` (comparison) | Q_risk | 0.1392 | 718,402.55 USDG |
 
 ## 4. Unknown inputs
 

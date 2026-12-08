@@ -14,17 +14,30 @@ Morpho Blue's interface file states what a collateral token must do:
 
 Morpho Blue is permissionless, so nothing on-chain enforces this. Anyone can create a market for any token, and curators choose what to list.
 
-The NVDA stock token on Robinhood Chain has `burn(address,uint256)`. At fork block 127,835,253 (2026-12-02), the token's role holders could call it against Morpho's balance. At that block Morpho held 5,067.01 NVDA across 95 positions with collateral. If the issuer burns 5% of that balance, 94 positions withdraw in full and the largest one (3,212.29 NVDA) cannot.
+The NVDA stock token on Robinhood Chain has `burn(address,uint256)`. At fork block 127,835,253 (2026-12-02), Morpho held 5,067.01 NVDA across 95 positions with collateral, and three of the token's role holders could call `burn` against Morpho's balance.
+
+On the fork, a 5% burn leaves Morpho 224.51 NVDA short of what its ledger owes depositors. Replayed smallest position first, 94 positions withdraw in full and the last one (3,212.29 NVDA) cannot withdraw in full. A different order changes who is stuck, not the size of the shortfall. Even a 1% burn leaves that position stuck; it is 63.4% of Morpho's NVDA balance.
+
+The burn function is an issuer control behind the token's role registry. This is a capability; no burn of a holder's balance has been observed.
 
 The token is not broken. It does what its issuer designed it to do. The gap is that a lender's written assumptions and a token's actual capabilities are never checked against each other before listing.
 
+### How this differs from existing work
+
+| Work | What it does | What it leaves open |
+|---|---|---|
+| Audit findings on balance changes outside transfers ([example: Immunefi, Alchemix v3](https://reports.immunefi.com/alchemix-v3/57544-sc-high-mytsharesdeposited-is-not-reduced-upon-fee-transfers-to-protocol)) | Treats tokens that change balances outside transfers as a known class of bug in vault accounting | A review item; not run against a lender's live positions |
+| LlamaRisk listing assessments for Aave ([Aave governance thread](https://governance.aave.com/t/coinbase-b20-equities-on-base-assessments/25690)) | Manual review that cites the prospectus page by page; the thread also collects re-evaluations after material changes | Manual, written for Coinbase B20 equities on Aave and Base |
+| Lendora, an earlier HackQuest Arbitrum project ([project page](https://arbitrum-nyc.hackquest.io/projects/Lendora)) | Stock lending on Morpho Blue on Robinhood Chain; adds a volatility buffer to the price ahead of earnings | Scheduled market events, not issuer changes to balances |
+| Shortweight | Takes the protocol's own written assumptions, runs them on a fork against the issuer's actual role holders, replays withdrawals, and stores a result that a market-creation contract can read | |
+
 ## How it works
 
-1. **Assumption checks (A1 to A6).** [test/checks/AssumptionChecks.sol](test/checks/AssumptionChecks.sol) turns Morpho's token assumptions (A1 balance only decreases on transfer, A2 exact amount, A3 no re-entry) and three issuer capabilities (A4 pause or freeze, A5 multiplier can go down, A6 oracle pause flag) into checks that run against any token and any holder address on a fork.
-2. **Withdrawal replay.** On the fork, a role holder burns 0.1%, 1%, 5% or 10% of Morpho's balance. Every position then withdraws, smallest first, and the report counts who cannot.
+1. **Assumption checks (A1 to A6).** [test/checks/AssumptionChecks.sol](test/checks/AssumptionChecks.sol) turns four of Morpho's written token assumptions into checks: A1 balance only decreases on transfer (Morpho Blue IMorpho.sol L108-109), A2 exact amount on transfer (L111-112), A3 no re-entry (L110), and A4 transfers must not revert (L117-120, the liveness section). Two more checks cover issuer capabilities: A5 the share multiplier can go down, and A6 the oracle pause flag is advisory. The checks run against any token and any holder address on a fork.
+2. **Withdrawal replay.** On the fork, a role holder burns 0.1%, 1%, 5% or 10% of Morpho's balance. Every position then withdraws, smallest first, and the report counts who cannot and how many tokens are missing.
 3. **Suggested limits.** [tools/shortweight_f3.py](tools/shortweight_f3.py) computes a suggested supply cap in USDG and a maximum LLTV for a new market. Every number comes with its formula and inputs; anything that cannot be read is reported as Unknown. Method: [docs/supply-cap-method.md](docs/supply-cap-method.md).
-4. **Registry.** [src/ShortweightRegistry.sol](src/ShortweightRegistry.sol) stores each check, counts violations on-chain from the per-assumption results, and keeps a hash of the role holders. `isFresh` returns false once the role-holder list changes or the check expires.
-5. **Guarded market creation.** [src/GuardedMarketCreator.sol](src/GuardedMarketCreator.sol) calls Morpho's `createMarket` only when the token has a fresh check, no failed assumption, and an LLTV within the suggested maximum.
+4. **Registry.** [src/ShortweightRegistry.sol](src/ShortweightRegistry.sol) stores each check, counts violations on-chain from the per-assumption results, and keeps a hash of the role holders. `isFresh` returns false once a checker attests a different role-holder hash or the check expires. Someone has to re-run the role lookup and report it; nothing on-chain detects a role change by itself.
+5. **Guarded market creation.** [src/GuardedMarketCreator.sol](src/GuardedMarketCreator.sol) calls Morpho's `createMarket` only when the token has a fresh check, no FAIL, no UNKNOWN on A1 to A3, and an LLTV within the suggested maximum. If the check has no suggested maximum, LLTV is not limited. A token that Morpho does not hold yet gets A1 UNKNOWN (the check needs a holder with a balance), so the guard blocks it.
 6. **Report page.** [web/](web/) reads the precomputed report JSON and shows three views: Check, Report and Registry.
 
 ### Results
@@ -33,10 +46,13 @@ The token is not broken. It does what its issuer designed it to do. The gap is t
 |---|---|---|
 | Assumptions violated | 1 of 6 (A1 FAIL) | 0 of 6 |
 | A4 / A5 / A6 | WARN / WARN / WARN | PASS / PASS / UNKNOWN |
-| Positions that cannot withdraw after a 5% burn | 1 of 95, 3,212.29 NVDA | Not applicable (no burn function) |
+| Shortfall after a 5% burn | 224.51 NVDA (35,199.66 USDG) | Not applicable (no burn function) |
+| Positions that cannot withdraw in full after a 5% burn | 1 of 95, 3,212.29 NVDA | Not applicable |
 | Suggested supply cap (example inputs) | 118,125.72 USDG | Unknown |
 | Maximum LLTV for a new market | 62.5% | Unknown |
 | GuardedMarketCreator on a new market | Blocked (AssumptionsViolated) | Created |
+
+The maximum LLTV of 62.5% equals the LLTV of the existing market that holds the stuck position. After a 5% burn, collateral value is still above borrowing power; the problem is the withdrawal queue.
 
 Every figure and the command that reproduces it: [docs/sources.md](docs/sources.md).
 
@@ -46,7 +62,7 @@ Every figure and the command that reproduces it: [docs/sources.md](docs/sources.
 - **Stock tokens have issuer controls that ordinary ERC-20 tokens do not.** Each stock token exposes `uiMultiplier()` and an oracle pause flag ([stock tokens](https://docs.robinhood.com/chain/stock-tokens), [oracles and price feeds](https://docs.robinhood.com/chain/oracles-and-price-feeds)). A5 shows a role holder lowering the multiplier on the fork; A6 shows the oracle pause flag being switched on. Role holders are read from each token's `ACCESS_CONTROLLED_REGISTRY` ([tools/make_config.py](tools/make_config.py)).
 - **Morpho Blue already lists these tokens on Robinhood Chain.** NVDA alone is collateral in 20 Morpho markets on chain 4663. The checks read positions, LLTVs and oracle prices from the live Morpho deployment at the fork block.
 - **USDG.** Paxos issues USDG on Arbitrum One and Robinhood Chain ([Global Dollar](https://globaldollar.com/global-dollar)). The affected NVDA markets lend USDG, so supply caps and exposures are priced in USDG ([tools/build_report.py](tools/build_report.py)), and the registry stores `supplyCapUsdg` on-chain.
-- **Deployment target: to be confirmed.** The contracts are plain Solidity and run on any Arbitrum chain. Candidates are Robinhood Chain testnet and Arbitrum Sepolia; both have an official USDG deployment.
+- **Deployment target: to be confirmed.** The contracts are plain Solidity and run on any Arbitrum chain. Candidates are Robinhood Chain testnet and Arbitrum Sepolia; both have an official USDG deployment ([Paxos USDG testnet addresses](https://docs.paxos.com/guides/stablecoin/usdg/testnet)).
 
 ## How to reproduce
 
@@ -79,28 +95,37 @@ On Windows, solc fails when the project path contains non-ASCII characters (`os 
 | Check | Result |
 |---|---|
 | Mutation testing | 8 token variants, 8 of 8 caught ([out-reports/mutation.json](out-reports/mutation.json)) |
-| Line coverage of src/ | 100% (93/93) |
-| Branch coverage of src/ | 100% (20/20) |
+| Foundry tests | 45 passed, 0 failed, 1 skipped (the fork check without `SW_CONFIG`) |
+| Python tests | 32 passed |
+| Line coverage of src/ | 100% (97/97) |
+| Branch coverage of src/ | 100% (22/22) |
 | Registry invariants | 3, each 128 runs × depth 32, 0 reverts |
 | Slither 0.11.6 | 0 high, 0 medium, 3 low |
 
-Raw output: [docs/quality.md](docs/quality.md) (commit d129875).
+Raw output: [docs/quality.md](docs/quality.md) (re-measured at commit 14e6eb7).
 
 ## Roadmap
 
 | Now | Next |
 |---|---|
-| Burn-style functions are probed by name (`burn`, `adminBurn`, `burnFrom`) plus a 30-day time jump. | Discover balance-reducing selectors from verified source. |
+| Burn-style functions are probed by name (`burn`, `adminBurn`, `burnFrom`) and a 30-day time jump to catch balances that shrink without a transfer. | Discover balance-reducing selectors from verified source. |
 | One token per run. | Batch run over every stock token used as Morpho collateral. |
 | Checks cover the code at the fork block. | Re-check automatically when a proxy upgrades. |
 | Results are recorded on a local chain. | Public deployment with verified source on an Arbitrum chain. |
 | Replaying an old block needs the public node for chain ID and block headers. | Fully offline replay from a pinned state file. |
 
+## Limitations
+
+- Role holders are read only from the token's `ACCESS_CONTROLLED_REGISTRY`. Owner, proxy admin and bridge gateway rights are not in the list. For WETH, PASS on A1 means no role registry was found.
+- Positions and role holders come from the config query at block 127,830,579 and are re-read at fork block 127,835,253. At the fork block, Morpho's ledger is 28.84 NVDA below its token balance. The cause has not been identified.
+- The registry has a single owner, who adds and removes checkers. Any checker can record a check for any token.
+- Pause and balance-reducing functions are found by name (`pause`, `freeze`, `burn`, `adminBurn`, `burnFrom`, `updateMultiplier`). A function with another name could be missed.
+
 ## Before and during the buildathon
 
-The terms allow existing work that is extended during the buildathon. Shortweight started on 2026-12-02, before the build period. Everything up to that point will be tagged `pre-ArbitrumSP2027` before the build period opens on 2027-02-08, so the buildathon work can be compared with `git diff pre-ArbitrumSP2027..HEAD --stat`.
+The terms allow existing work that is extended during the buildathon. The repository was created on 2026-11-12 (skeleton: README, CI, PII scan); the checks, contracts and report page were written from 2026-12-02, before the build period. Everything up to that point will be tagged `pre-ArbitrumSP2027` before the build period opens on 2027-02-08, so the buildathon work can be compared with `git diff pre-ArbitrumSP2027..HEAD --stat`.
 
-Existing before the buildathon: the assumption checks, the withdrawal replay, the supply-cap method, both contracts, the report page, and the earlier fork research scripts.
+Existing before the buildathon: the assumption checks, the withdrawal replay, the supply-cap method, both contracts, and the report page. Fork research done before the repository existed is not included here.
 
 Planned for the build period: public deployment with verified source on an Arbitrum chain, a guarded market demo that references the official testnet USDG, L2 block numbers from ArbSys in the registry, and a comparison of each stock token's Chainlink feed with the Morpho market oracle.
 

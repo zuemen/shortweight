@@ -1,5 +1,74 @@
 # Quality checks
 
+## Re-measured at commit 14e6eb7
+
+Measured on 2026-12-08 at commit 14e6eb7 with forge 1.7.1, slither 0.11.6 and solc 0.8.28. The commit that adds this section changes documentation only. The fork check skips without `SW_CONFIG`, so no node was used.
+
+| Check | Result |
+|---|---|
+| `forge test` | 45 passed, 0 failed, 1 skipped (46 total) |
+| Coverage of src/ | Lines 100% (97/97), statements 100% (118/118), branches 100% (22/22), functions 100% (19/19) |
+| Slither (high, medium and low only) | 0 high, 0 medium, 3 low; same three findings as below |
+| Python tests | 32 passed (15 in `test_f3.py`, 17 in `test_reports.py`) |
+
+`forge test`, per suite:
+
+```
+Ran 1 test for test/fork/ForkCheck.t.sol:ForkCheckTest
+[SKIP] test_fork_check() (gas: 0)
+Suite result: ok. 0 passed; 0 failed; 1 skipped; finished in 1.86ms (242.20µs CPU time)
+Ran 17 tests for test/GuardedMarketCreator.t.sol:GuardedMarketCreatorTest
+Suite result: ok. 17 passed; 0 failed; 0 skipped; finished in 11.43ms (35.23ms CPU time)
+Ran 2 tests for test/Mutation.t.sol:MutationTest
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 235.12ms (259.95ms CPU time)
+Ran 23 tests for test/ShortweightRegistry.t.sol:ShortweightRegistryTest
+[PASS] testFuzz_violatedMatchesFails(uint8,uint256) (runs: 256, μ: 309478, ~: 302907)
+Suite result: ok. 23 passed; 0 failed; 0 skipped; finished in 1.32s (122.39ms CPU time)
+Ran 3 tests for test/ShortweightRegistry.invariant.t.sol:ShortweightRegistryInvariantTest
+[PASS] invariant_freshMatchesDefinition() (runs: 128, calls: 4096, reverts: 0)
+[PASS] invariant_roleChangeMeansNotFresh() (runs: 128, calls: 4096, reverts: 0)
+[PASS] invariant_violatedEqualsFails() (runs: 128, calls: 4096, reverts: 0)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 1.34s (3.88s CPU time)
+Ran 5 test suites in 1.61s (3.50s CPU time): 45 tests passed, 0 failed, 1 skipped (46 total tests)
+```
+
+`forge coverage --no-match-coverage "test|script|lib" --ir-minimum`:
+
+```
+╭------------------------------+-----------------+-------------------+-----------------+-----------------╮
+| File                         | % Lines         | % Statements      | % Branches      | % Funcs         |
++========================================================================================================+
+| src/GuardedMarketCreator.sol | 100.00% (25/25) | 100.00% (29/29)   | 100.00% (7/7)   | 100.00% (5/5)   |
+|------------------------------+-----------------+-------------------+-----------------+-----------------|
+| src/ShortweightRegistry.sol  | 100.00% (72/72) | 100.00% (89/89)   | 100.00% (15/15) | 100.00% (14/14) |
+|------------------------------+-----------------+-------------------+-----------------+-----------------|
+| Total                        | 100.00% (97/97) | 100.00% (118/118) | 100.00% (22/22) | 100.00% (19/19) |
+╰------------------------------+-----------------+-------------------+-----------------+-----------------╯
+```
+
+`python -m slither . --filter-paths "lib/|test/" --exclude-informational --exclude-optimization`:
+
+```
+Detector: missing-zero-check
+ShortweightRegistry.transferOwnership(address).to (src/ShortweightRegistry.sol#111) lacks a zero-check on :
+		- pendingOwner = to (src/ShortweightRegistry.sol#112)
+Detector: reentrancy-events
+Reentrancy in GuardedMarketCreator.createMarket(MarketParams) (src/GuardedMarketCreator.sol#54-59):
+	External calls:
+	- morpho.createMarket(p) (src/GuardedMarketCreator.sol#56)
+	Event emitted after the call(s):
+	- MarketCreatedWithCheck(id,p.collateralToken,c.reportHash) (src/GuardedMarketCreator.sol#58)
+Detector: timestamp
+ShortweightRegistry.isFresh(address,uint256) (src/ShortweightRegistry.sol#179-185) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp - c.recordedAt > maxAge (src/ShortweightRegistry.sol#183)
+INFO:Slither:. analyzed (3 contracts with 76 detectors), 3 result(s) found
+```
+
+Everything below is the earlier measurement, kept as it was.
+
+## Earlier measurement (commit d129875)
+
 Measured at commit d129875 with forge 1.7.1, slither 0.11.6 and solc 0.8.28. The fork check `test_fork_check` skips when `SW_CONFIG` is not set, so no node was used.
 
 ## Summary

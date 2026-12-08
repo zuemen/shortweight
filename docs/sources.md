@@ -6,7 +6,7 @@ Run all commands from the repository root. Public node: `https://rpc.mainnet.cha
 
 | Figure | Value | Measured | How to reproduce |
 |---|---|---|---|
-| History kept by the public node | State 6,187 blocks back is available, 6,243 is not; about 659 seconds (≈ 11 minutes) | 2026-12-02 02:24 UTC (head 127,821,945) | Binary search with `cast balance <Morpho> --block $((H-d))`; command A below |
+| History kept by the public node | State between 6,187 and 6,243 blocks back: 6,187 is available, 6,243 is not; about 11 minutes | 2026-12-02 02:24 UTC (head 127,821,945) | Binary search with `cast balance <Morpho> --block $((H-d))`; command A below |
 | Block time | 3,600 blocks ≈ 374 seconds (≈ 0.104 s per block) | Same | Difference of `cast block <H> -f timestamp` and `<H-3600>` |
 | Block 127,832,692 expired on the public node | `historical state … is not available` | 02:54 UTC | `cast call <NVDA> 'balanceOf(address)(uint256)' <Morpho> --block 127832692 --rpc-url <node>` |
 | Block 127,835,253 expired on the public node | Same | Available at 02:55, gone at 02:58 UTC | Same, with that block number |
@@ -28,7 +28,7 @@ Fork block 127,835,253 (2026-12-02 02:47:11 UTC). To reproduce, follow the secon
 
 | Figure | Value | Field in the raw JSON |
 |---|---|---|
-| NVDA held by Morpho | 5,067.010581 NVDA | `holderBalance` |
+| NVDA held by Morpho | 5,067.010582 NVDA (raw 5067010581793661885716, rounded to 6 decimals in the report) | `holderBalance` |
 | Morpho ledger total (collateral of 95 positions) | 5,038.167687 NVDA | `replays[].ledger` |
 | Positions with collateral | 95 (95 from the API, 95 after re-reading on-chain and removing duplicates) | `replays[].positionsTotal` |
 | Markets with NVDA as collateral | 20 | `marketIds` in `config/NVDA.json` (Morpho API, 2026-12-02 ~02:3x UTC) |
@@ -41,16 +41,19 @@ Fork block 127,835,253 (2026-12-02 02:47:11 UTC). To reproduce, follow the secon
 | A6 | WARN: `oraclePaused()` reads false; `pauseOracle()` from 0x7369…4aBC sets it to true | `results[5]` |
 | Burn 0.1% (5.07 NVDA) | 0 of 95 cannot withdraw | `replays[0]` |
 | Burn 1% | 1 of 95 cannot withdraw, 3,212.286010 NVDA | `replays[1]` |
-| Burn 5% (253.35 NVDA) | 1 of 95 cannot withdraw, 3,212.286010 NVDA; after the other 94 withdraw, Morpho holds 2,987.778375 NVDA, a shortfall of 224.51 NVDA | `replays[2]` |
+| Burn 5% (253.35 NVDA) | 1 of 95 cannot withdraw, 3,212.286010 NVDA; after the other 94 withdraw, Morpho holds 2,987.778375 NVDA | `replays[2]` |
 | Burn 10% | 1 of 95 cannot withdraw, 3,212.286010 NVDA | `replays[3]` |
+| Shortfall per scenario | 0.1%: 0 NVDA (0 USDG); 1%: 21.827211 NVDA (3,422.20 USDG); 5%: 224.507634 NVDA (35,199.66 USDG); 10%: 477.858164 NVDA (74,921.48 USDG). Shortfall = max(0, ledger − balance after burn); it does not depend on the withdrawal order | report `replays[i].shortfall`, `replays[i].shortfallUsdg`; the 5% scenario is also in top-level `shortfall`, `shortfallUsdg` |
+| Stuck position as a share of Morpho's balance | 63.4% = 3,212.286010 ÷ 5,067.010582 | report `replays[1].stuckAmount` ÷ `holderBalance` |
+| Ledger below balance at the fork block | 28.84 NVDA = 5,067.010582 − 5,038.167687; cause not identified | report `holderBalance` − `replays[i].ledger` |
 | Enabled LLTVs | 0, 38.5%, 62.5%, 77%, 86%, 91.5%, 94.5%, 96.5%, 98% (9 from `EnableLltv` events, all true under `isLltvEnabled` on the fork) | `f3.lltvEnabled` |
 | Market of the stuck position | 1 market (`0x8b16…9c3e`, lends USDG, LLTV 62.5%): supplied 252,875.256877, borrowed 214,072.994850 USDG | `f3.markets` |
 | Oracle price | 156786027027203986593402197 (1e24 scale) = 156.79 USDG per NVDA | `f3.markets[0].oraclePrice` |
 | Value of Morpho's NVDA | 794,436.46 USDG ≈ 794,436 USD at 1 USDG = 1 USD | report `collateralUsd` |
 | Suggested supply cap | 118,125.72 USDG (x = 5%, b = 1%, A = 10,000,000 USDG) | report `supplyCapUsdg` |
 | Maximum LLTV for a new market | 62.5% (L0 62.5%, x 5%) | report `maxLtvPct` |
-| Guarded market creation | A new 38.5% NVDA market on the fork is blocked by GuardedMarketCreator (AssumptionsViolated) | `guardDemo` |
-| Report hash | 0x611ef44fca573b937e6e205cb25bfdc94be55893e464fb9abbe68881efb560ae (SHA-256, excluding `reportHash` and `registryTx`) | report `reportHash`; `tools/tests/test_reports.py` checks that regenerating the report gives the same hash |
+| Guarded market creation | A new 38.5% NVDA market on the fork is blocked by GuardedMarketCreator (AssumptionsViolated). Rule: the guard blocks when the check is not fresh, any assumption FAILs, or A1, A2 or A3 is UNKNOWN; it blocks an LLTV above the suggested maximum, and does not limit LLTV when the check has no suggested maximum | `guardDemo`; [src/GuardedMarketCreator.sol](../src/GuardedMarketCreator.sol) |
+| Report hash | 0x59234616e98f8b98991c3ad7890e7a7e8b7392099ec9a12494d41c3dcc0e005f (SHA-256, excluding `reportHash` and `registryTx`) | report `reportHash`; `tools/tests/test_reports.py` checks that regenerating the report gives the same hash |
 
 Method for the supply cap and LLTV: [supply-cap-method.md](supply-cap-method.md).
 
@@ -62,6 +65,7 @@ Method for the supply cap and LLTV: [supply-cap-method.md](supply-cap-method.md)
 | Positions with collateral | 70 (37 markets) |
 | Role holders | 0 (no `ACCESS_CONTROLLED_REGISTRY`; the token is a proxy with implementation 0xC6B8…947e, and upgrade rights are outside this check) |
 | Guarded market creation | A new 38.5% market is created |
+| Report hash | 0x171caffd1cd0f6462cde1686e2ba9bcee727b8f02160f052944ce2f425037b0e |
 
 To reproduce: `cp snapshots/rpc-cache/4663/127838612 ~/.foundry/cache/rpc/4663/`, then `SW_CONFIG=config/WETH.json forge test --match-test test_fork_check --fork-url <node> --fork-block-number 127838612 -vv`.
 
@@ -69,14 +73,14 @@ To reproduce: `cp snapshots/rpc-cache/4663/127838612 ~/.foundry/cache/rpc/4663/`
 
 | Figure | Value | How to reproduce |
 |---|---|---|
-| Foundry tests | 36 passed, 0 failed, 1 skipped (the fork check without `SW_CONFIG`) | `forge test` |
+| Foundry tests | 45 passed, 0 failed, 1 skipped (the fork check without `SW_CONFIG`); measured at commit 14e6eb7 | `forge test` |
 | Registry unit tests | 23, including 1 fuzz test with 256 runs | `forge test --match-contract ShortweightRegistryTest` |
-| GuardedMarketCreator unit tests | 8 | `forge test --match-contract GuardedMarketCreatorTest` |
+| GuardedMarketCreator unit tests | 17 | `forge test --match-contract GuardedMarketCreatorTest` |
 | Invariants | 3, each 128 runs × depth 32, 4,096 calls, 0 reverts | `forge test --match-contract Invariant` |
 | Mutation testing | Standard ERC-20 passes A1 to A5 (no false positive); 8 of 8 variants caught | `forge test --match-contract MutationTest`; results in `out-reports/mutation.json` |
-| Coverage of src/ | Lines 100% (93/93), statements 100% (110/110), branches 100% (20/20), functions 100% (19/19) | `forge coverage --no-match-coverage "test\|script\|lib" --ir-minimum` |
+| Coverage of src/ | Lines 100% (97/97), statements 100% (118/118), branches 100% (22/22), functions 100% (19/19) | `forge coverage --no-match-coverage "test\|script\|lib" --ir-minimum` |
 | Slither 0.11.6 | 0 high, 0 medium, 3 low; see [quality.md](quality.md) for each finding | `python -m slither . --filter-paths "lib/\|test/" --exclude-informational --exclude-optimization` |
-| Python tests | 18 unittest cases: 14 for the supply-cap method, 4 for report reproducibility | `python -I -m unittest discover -s tools/tests -p "test_*.py"` |
+| Python tests | 32 unittest cases: 15 for the supply-cap method (`test_f3.py`), 17 for report reproducibility (`test_reports.py`) | `python -I -m unittest discover -s tools/tests -p "test_*.py"` |
 | Supply-cap worked example in the tests | 114,122.6 USDG (k = 0.87625) | `test_doc_example` |
 | Page width | At 320, 375, 414 and 768 px, `scrollWidth` equals the viewport (no horizontal scroll); 0 console errors in the main flow | Playwright |
-| Local registry | ShortweightRegistry on anvil (chain 31337) at `0x5FbD…0aa3`, one record each for NVDA and WETH, `isFresh` true for both | `python -I tools/record_local.py` (starts and stops its own anvil) |
+| Local registry | ShortweightRegistry on anvil (chain 31337) at `0x5FbD…0aa3`, recorded 2026-12-08: NVDA in tx `0xa4ca…48c9` (block 3), WETH in tx `0xed48…51df` (block 4); `isFresh` true for both | `python -I tools/record_local.py` (starts and stops its own anvil); output in `web/registry.json` and each report's `registryTx` |
