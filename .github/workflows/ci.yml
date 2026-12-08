@@ -1,4 +1,4 @@
-# 起手範本 CI：建置與測試（自行補上）、秘密掃描（含整個 git 歷史）、個資掃描
+# CI: secret scan (full git history), personal-data scan, build and tests
 name: ci
 on: [push, pull_request]
 jobs:
@@ -8,21 +8,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: 秘密掃描（gitleaks，含歷史，輸出遮蔽）
+      - name: Secret scan (gitleaks, full history, redacted output)
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: 個資掃描
+      - name: Personal-data scan
         run: python3 scripts/pii_scan.py .
-      - name: 安裝 Foundry
+      - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.7.1
-      - name: 子模組（forge-std）
+      - name: Submodules (forge-std)
         run: git submodule update --init --recursive
-      - name: 合約單元、invariant、突變測試（分叉體檢沒設 SW_CONFIG 時自動跳過）
+      - name: Contract unit, invariant and mutation tests (fork check skips without SW_CONFIG)
         run: forge test
-      - name: 合約覆蓋率（src/）
+      - name: Contract coverage (src/)
         run: forge coverage --no-match-coverage "test|script|lib" --ir-minimum --report summary
-      - name: F3 算法測試
+      - name: F3 algorithm tests
         run: python3 -I -m unittest discover -s tools/tests -p "test_*.py"

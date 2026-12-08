@@ -2,50 +2,52 @@
 pragma solidity 0.8.28;
 
 /// @title ShortweightRegistry
-/// @notice 記錄「代幣對借貸協議代幣假設」的體檢結果，讓策展人、金庫 allocator 或建市場合約在上架前查詢。
-/// @dev 每條假設的結果用 4 bit 打包在一個 uint256（最多 64 條）。違反條數由合約自己從打包結果數出來，
-///      不接受呼叫者自報，避免「結論列」和「逐條結果」對不上。
-///      權限持有者名單（例如 BURNER_ROLE 的地址）以雜湊記錄；體檢者之後回報新的名單雜湊時，
-///      若和體檢當時不同，`isFresh` 立刻回 false（＝要重新體檢）。
+/// @notice Stores checks of a token against a lending protocol's token assumptions, so curators, vault allocators
+///         or market-creation contracts can look them up before listing.
+/// @dev Each result is packed as 4 bits in one uint256 (up to 64 assumptions). The contract counts violations from
+///      the packed results itself instead of trusting a caller-supplied number, so the summary cannot disagree with
+///      the per-assumption results.
+///      Role holders (e.g. BURNER_ROLE addresses) are stored as a hash. When a checker later attests a different
+///      hash, `isFresh` returns false at once, meaning the token needs a new check.
 contract ShortweightRegistry {
-    /// @notice 每條假設的結果。0 保留給「沒有這一條」，所以有效值是 1～4。
+    /// @notice Per-assumption results. 0 means "no such assumption", so valid values are 1-4.
     uint8 public constant PASS = 1;
     uint8 public constant FAIL = 2;
     uint8 public constant WARN = 3;
     uint8 public constant UNKNOWN = 4;
 
-    /// @notice 建議值讀不到時寫這個（報告上顯示 Unknown）。
+    /// @notice Written when a suggested value is unavailable (shown as Unknown in the report).
     uint256 public constant UNKNOWN_VALUE = type(uint256).max;
 
     uint8 internal constant MAX_ASSUMPTIONS = 64;
 
-    /// @notice 體檢者送進來的內容。
+    /// @notice What a checker submits.
     struct CheckInput {
-        uint256 chainId; // 被體檢的鏈（Robinhood Chain 主網為 4663）
-        uint256 forkBlock; // 分叉區塊號
-        uint32 assumptionsVersion; // 假設清單版本（假設文字改了就加 1）
-        uint8 assumptionsTotal; // 測了幾條
-        uint256 statuses; // 第 i 條（從 0 起）放在 bit [4i, 4i+4)
-        bytes32 roleHoldersHash; // 體檢當時的權限持有者名單雜湊
-        bytes32 reportHash; // 報告 JSON 的 SHA-256
-        uint256 supplyCapUsdg; // 建議 supply cap（USDG 最小單位，6 位小數）；讀不到用 UNKNOWN_VALUE
-        uint256 maxLltv; // 建議 LLTV（1e18 = 100%，只適用新市場）；讀不到用 UNKNOWN_VALUE
-        string reportURI; // 報告位置
+        uint256 chainId; // chain that was checked (4663 for Robinhood Chain mainnet)
+        uint256 forkBlock; // fork block number
+        uint32 assumptionsVersion; // assumption list version (bumped when the wording changes)
+        uint8 assumptionsTotal; // number of assumptions tested
+        uint256 statuses; // result i (0-based) at bits [4i, 4i+4)
+        bytes32 roleHoldersHash; // role-holder hash at check time
+        bytes32 reportHash; // SHA-256 of the report JSON
+        uint256 supplyCapUsdg; // suggested supply cap (USDG base units, 6 decimals); UNKNOWN_VALUE if unavailable
+        uint256 maxLltv; // suggested LLTV (1e18 = 100%, new markets only); UNKNOWN_VALUE if unavailable
+        string reportURI; // report location
     }
 
-    /// @notice 存在鏈上的一筆體檢。
+    /// @notice A check as stored on chain.
     struct Check {
         uint256 chainId;
         uint256 forkBlock;
         uint32 assumptionsVersion;
         uint8 assumptionsTotal;
-        uint8 violated; // 由 statuses 數出來的 FAIL 條數
+        uint8 violated; // number of FAIL results counted from statuses
         uint256 statuses;
         bytes32 roleHoldersHash;
         bytes32 reportHash;
         uint256 supplyCapUsdg;
         uint256 maxLltv;
-        uint64 recordedAt; // 寫入時的 block.timestamp
+        uint64 recordedAt; // block.timestamp when recorded
         address checker;
         string reportURI;
     }
@@ -55,7 +57,7 @@ contract ShortweightRegistry {
     mapping(address account => bool) public isChecker;
 
     mapping(address token => Check[]) internal _history;
-    /// @notice 體檢者最近一次回報的權限持有者名單雜湊（寫入體檢時同步更新）。
+    /// @notice Latest role-holder hash attested by a checker (also updated when a check is recorded).
     mapping(address token => bytes32) public currentRoleHoldersHash;
 
     event CheckerSet(address indexed account, bool allowed);
@@ -97,7 +99,7 @@ contract ShortweightRegistry {
         emit OwnershipTransferred(address(0), initialOwner);
     }
 
-    // ---------------------------------------------------------------- 管理
+    // ---------------------------------------------------------------- admin
 
     function setChecker(address account, bool allowed) external onlyOwner {
         if (account == address(0)) revert ZeroAddress();
@@ -105,7 +107,7 @@ contract ShortweightRegistry {
         emit CheckerSet(account, allowed);
     }
 
-    /// @notice 兩步移轉擁有者：先指定，對方再接受，避免打錯地址鎖死。
+    /// @notice Two-step ownership transfer: nominate, then the nominee accepts, so a typo cannot lock the contract.
     function transferOwnership(address to) external onlyOwner {
         pendingOwner = to;
         emit OwnershipTransferStarted(owner, to);
@@ -118,9 +120,9 @@ contract ShortweightRegistry {
         pendingOwner = address(0);
     }
 
-    // ---------------------------------------------------------------- 寫入
+    // ---------------------------------------------------------------- writes
 
-    /// @notice 寫入一筆體檢。違反條數由合約從 statuses 數出來。
+    /// @notice Records a check. The violated count is derived from statuses.
     function recordCheck(address token, CheckInput calldata input) external onlyChecker returns (uint256 index) {
         if (token == address(0)) revert ZeroAddress();
         uint8 violated = _validateAndCountFails(input.assumptionsTotal, input.statuses);
@@ -146,7 +148,7 @@ contract ShortweightRegistry {
         emit CheckRecorded(token, index, msg.sender, input.forkBlock, violated, input.reportHash);
     }
 
-    /// @notice 體檢者回報「現在」的權限持有者名單雜湊。和最近一次體檢不同時，該代幣變成要重新體檢。
+    /// @notice A checker attests the current role-holder hash. If it differs from the latest check, the token needs a new check.
     function attestRoleHolders(address token, bytes32 roleHoldersHash) external onlyChecker {
         currentRoleHoldersHash[token] = roleHoldersHash;
         uint256 n = _history[token].length;
@@ -154,7 +156,7 @@ contract ShortweightRegistry {
         emit RoleHoldersAttested(token, roleHoldersHash, changed);
     }
 
-    // ---------------------------------------------------------------- 讀取
+    // ---------------------------------------------------------------- reads
 
     function checkCount(address token) external view returns (uint256) {
         return _history[token].length;
@@ -166,14 +168,14 @@ contract ShortweightRegistry {
         return _history[token][index];
     }
 
-    /// @notice 最近一次體檢；沒有體檢紀錄時 revert。
+    /// @notice Latest check; reverts if there is none.
     function latestCheck(address token) public view returns (Check memory) {
         uint256 n = _history[token].length;
         if (n == 0) revert NoCheck(token);
         return _history[token][n - 1];
     }
 
-    /// @notice 有體檢、沒過期、而且權限名單沒變，才算「新鮮」。
+    /// @notice Fresh means: a check exists, it is not older than maxAge, and the role holders have not changed.
     function isFresh(address token, uint256 maxAge) public view returns (bool) {
         uint256 n = _history[token].length;
         if (n == 0) return false;
@@ -182,14 +184,14 @@ contract ShortweightRegistry {
         return currentRoleHoldersHash[token] == c.roleHoldersHash;
     }
 
-    /// @notice 最近一次體檢裡第 i 條（從 0 起）的結果；沒有紀錄時 revert。
+    /// @notice Result i (0-based) of the latest check; reverts if there is no check.
     function statusOf(address token, uint8 assumptionIndex) external view returns (uint8) {
         Check memory c = latestCheck(token);
         if (assumptionIndex >= c.assumptionsTotal) return 0;
         return uint8((c.statuses >> (uint256(assumptionIndex) * 4)) & 0xF);
     }
 
-    // ---------------------------------------------------------------- 內部
+    // ---------------------------------------------------------------- internal
 
     function _validateAndCountFails(uint8 total, uint256 statuses) internal pure returns (uint8 fails) {
         if (total == 0 || total > MAX_ASSUMPTIONS) revert BadAssumptionsTotal(total);

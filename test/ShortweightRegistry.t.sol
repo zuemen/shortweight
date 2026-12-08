@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {ShortweightRegistry} from "../src/ShortweightRegistry.sol";
 
-/// @notice 登錄合約的單元測試。
+/// @notice Unit tests for the registry.
 contract ShortweightRegistryTest is Test {
     ShortweightRegistry reg;
     address owner = makeAddr("owner");
@@ -17,7 +17,7 @@ contract ShortweightRegistryTest is Test {
         reg.setChecker(checker, true);
     }
 
-    /// 6 條：A1 FAIL，A2 A3 PASS，A4 A5 A6 WARN
+    /// Six results: A1 FAIL, A2 A3 PASS, A4 A5 A6 WARN.
     function _statuses() internal pure returns (uint256 s) {
         uint8[6] memory v = [uint8(2), 1, 1, 3, 3, 3];
         for (uint256 i; i < 6; ++i) s |= uint256(v[i]) << (i * 4);
@@ -71,21 +71,21 @@ contract ShortweightRegistryTest is Test {
     }
 
     function test_record_rejectsBadStatus() public {
-        uint256 s = _statuses() | (uint256(5) << 4); // 第 2 條變成 1|5 = 5，不合法
+        uint256 s = _statuses() | (uint256(5) << 4); // result 2 becomes 1|5 = 5, which is invalid
         vm.prank(checker);
         vm.expectRevert(abi.encodeWithSelector(ShortweightRegistry.BadStatus.selector, uint8(1), uint8(5)));
         reg.recordCheck(token, _input(s, bytes32("r1")));
     }
 
     function test_record_rejectsZeroStatus() public {
-        uint256 s = _statuses() & ~(uint256(0xF) << 8); // 第 3 條清成 0
+        uint256 s = _statuses() & ~(uint256(0xF) << 8); // result 3 cleared to 0
         vm.prank(checker);
         vm.expectRevert(abi.encodeWithSelector(ShortweightRegistry.BadStatus.selector, uint8(2), uint8(0)));
         reg.recordCheck(token, _input(s, bytes32("r1")));
     }
 
     function test_record_rejectsStatusBeyondTotal() public {
-        uint256 s = _statuses() | (uint256(1) << 24); // 第 7 條有值，但 total 只有 6
+        uint256 s = _statuses() | (uint256(1) << 24); // result 7 is set, but total is 6
         vm.prank(checker);
         vm.expectRevert(ShortweightRegistry.StatusBeyondTotal.selector);
         reg.recordCheck(token, _input(s, bytes32("r1")));
@@ -222,7 +222,7 @@ contract ShortweightRegistryTest is Test {
         assertEq(reg.pendingOwner(), address(0));
     }
 
-    /// 違反條數永遠等於打包結果裡 FAIL 的個數（fuzz）。
+    /// The violated count always equals the number of packed FAIL results (fuzz).
     function testFuzz_violatedMatchesFails(uint8 total, uint256 seed) public {
         total = uint8(bound(total, 1, 64));
         uint256 s;

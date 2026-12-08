@@ -14,16 +14,17 @@ import {
     MutantAdminBurn
 } from "./mutants/Mutants.sol";
 
-/// @notice 突變測試：同一套檢查跑標準 ERC-20 與 8 種變體。
-///         標準版 A1～A5 要全部 PASS（沒有誤報）；每個變體在它對應的那一條要變成非 PASS（抓到）。
-///         結果寫進 out-reports/mutation.json，README 第一表讀這個檔。
+/// @notice Mutation test: the same checks run against a standard ERC-20 and 8 variants.
+///         The standard token must PASS A1-A5 (no false positives); each variant must turn its target
+///         assumption into a non-PASS result (caught). Results go to out-reports/mutation.json, which the
+///         first table in the README reads.
 contract MutationTest is AssumptionChecks {
     address holder = address(0x40DE5);
 
     function _target(StandardToken tok) internal returns (Target memory t) {
         tok.mint(holder, 1_000e18);
         address[] memory priv = new address[](1);
-        priv[0] = address(this); // 變體的 owner 就是部署它的這個測試合約
+        priv[0] = address(this); // each variant's owner is this test contract, which deploys it
         t = Target({token: address(tok), holder: holder, codeSource: address(tok), privileged: priv, amount: 10e18});
     }
 
@@ -53,7 +54,7 @@ contract MutationTest is AssumptionChecks {
             StandardToken(new MutantTransferHook()),
             StandardToken(new MutantAdminBurn())
         ];
-        // 每個變體應該被哪一條抓到（0 起算：A1=0 … A5=4）
+        // which assumption should catch each variant (0-based: A1=0 ... A5=4)
         uint8[8] memory expect = [0, 1, 0, 3, 3, 4, 2, 0];
         string memory rows;
         uint256 caught;

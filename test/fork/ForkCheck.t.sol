@@ -30,10 +30,12 @@ interface IERC20Min {
     function transfer(address, uint256) external returns (bool);
 }
 
-/// @notice 對「一檔代幣、一個分叉區塊」跑完整體檢：A1～A6、擠兌重播（F2）、F3 的鏈上輸入、F8 建市場前置檢查示範。
-/// @dev 只在設了 SW_CONFIG 環境變數、而且連到 chain 4663 的分叉時執行，否則跳過。
-///      全部在 forge 的記憶體分叉裡做（冒充＝vm.prank），不簽、不送任何真實交易。
-///      結果寫到 out-reports/<代號>-<區塊>.raw.json，再由 tools/build_report.py 算 F3、產生網頁讀的報告 JSON。
+/// @notice Full check of one token at one fork block: A1-A6, burn replays (F2), on-chain inputs for F3, and the
+///         F8 guarded market-creation demo.
+/// @dev Runs only when SW_CONFIG is set and the fork is chain 4663; skipped otherwise.
+///      Everything happens in forge's in-memory fork (impersonation via vm.prank); nothing is signed or sent.
+///      Output goes to out-reports/<symbol>-<block>.raw.json; tools/build_report.py then computes F3 and writes
+///      the report JSON the web page reads.
 contract ForkCheckTest is AssumptionChecks {
     struct Pos {
         bytes32 market;
@@ -188,7 +190,7 @@ contract ForkCheckTest is AssumptionChecks {
         }
     }
 
-    // ------------------------------------------------------------------ 設定
+    // ------------------------------------------------------------------ config
 
     function _load(string memory path) internal {
         string memory j = vm.readFile(path);
@@ -206,9 +208,10 @@ contract ForkCheckTest is AssumptionChecks {
         cfg.whale = vm.parseJsonAddress(j, ".usdgWhale");
     }
 
-    // ------------------------------------------------------------------ 權限名單
+    // ------------------------------------------------------------------ role holders
 
-    /// 在分叉上用 hasRole 逐一確認設定檔裡的持有者「現在」還有角色，把仍有的 (角色, 地址) 依序雜湊。
+    /// Uses hasRole on the fork to confirm each configured holder still has its role, and hashes the
+    /// (role, address) pairs that do, in order.
     function _roles() internal view returns (bytes32 h, string memory json) {
         bytes memory packed;
         json = "[";
@@ -226,7 +229,7 @@ contract ForkCheckTest is AssumptionChecks {
         h = keccak256(packed);
     }
 
-    // ------------------------------------------------------------------ F2 擠兌重播
+    // ------------------------------------------------------------------ F2 burn replay
 
     function _positions() internal view returns (Pos[] memory ps, uint256 n) {
         ps = new Pos[](cfg.positionUsers.length);
@@ -240,7 +243,7 @@ contract ForkCheckTest is AssumptionChecks {
             if (dup) continue;
             ps[n++] = Pos(cfg.positionMarkets[i], cfg.positionUsers[i], c, bs);
         }
-        // 小部位先領（照網頁設計規範：小部位在前、最大部位最後）
+        // smallest positions withdraw first (as the page shows them: smallest first, largest last)
         for (uint256 i = 1; i < n; ++i) {
             Pos memory key = ps[i];
             uint256 j = i;
@@ -295,7 +298,8 @@ contract ForkCheckTest is AssumptionChecks {
         vm.revertToState(snap);
     }
 
-    /// 有借款就先由別人代還（Morpho repay 允許 onBehalf），再以借款人身分全額提領擔保品。
+    /// If the position has debt, a third party repays it (Morpho repay allows onBehalf); then the borrower
+    /// withdraws all collateral.
     function _withdraw(Pos memory p) internal returns (bool ok) {
         MarketParams memory mp = _params(p.market);
         if (p.borrowShares > 0) {
@@ -315,7 +319,7 @@ contract ForkCheckTest is AssumptionChecks {
         (ok,) = address(morpho).call(abi.encodeCall(IMorphoBlue.withdrawCollateral, (mp, p.collateral, p.user, p.user)));
     }
 
-    /// 本機分叉裡給還款人資金：先試 forge-std deal；不行就從大戶轉（只發生在記憶體分叉）。
+    /// Funds the repayer on the local fork: try forge-std deal first, otherwise transfer from a whale (in-memory fork only).
     function _fund(address token, address to, uint256 amt) internal {
         try this.dealExternal(token, to, amt) {
             if (IERC20Min(token).balanceOf(to) >= amt) return;
@@ -340,9 +344,10 @@ contract ForkCheckTest is AssumptionChecks {
         );
     }
 
-    // ------------------------------------------------------------------ F3 鏈上輸入
+    // ------------------------------------------------------------------ F3 on-chain inputs
 
-    /// 讀 F3 要的鏈上值：已啟用 LLTV、卡住部位所在市場的存借款、最大卡住部位所在市場的 LLTV 與預言機價格。
+    /// Reads the on-chain values F3 needs: enabled LLTVs, supply and borrow of the markets holding stuck positions,
+    /// and the LLTV and oracle price of those markets.
     function _f3Inputs(string memory stuckMarketsJson) internal view returns (string memory json) {
         json = '{"lltvEnabled":[';
         uint256 k;
@@ -376,9 +381,10 @@ contract ForkCheckTest is AssumptionChecks {
         );
     }
 
-    // ------------------------------------------------------------------ F8 建市場前置檢查示範
+    // ------------------------------------------------------------------ F8 guarded market creation demo
 
-    /// 在分叉上部署登錄合約與 GuardedMarketCreator，寫入這次的體檢結果，再試著替這檔代幣建一個新市場。
+    /// Deploys the registry and GuardedMarketCreator on the fork, records this check, then tries to create a new
+    /// market for the token.
     function _guardDemo(Result[6] memory rs, bytes32 rolesHash) internal returns (string memory) {
         uint256 snap = vm.snapshotState();
         ShortweightRegistry reg = new ShortweightRegistry(address(this));
@@ -399,7 +405,7 @@ contract ForkCheckTest is AssumptionChecks {
             })
         );
         GuardedMarketCreator guard = new GuardedMarketCreator(IMorphoCreateMarket(address(morpho)), reg, 7 days, 3);
-        // 借用第一個既有市場的借出幣與利率模型，換一個新的預言機地址，確保是「新市場」
+        // reuse the loan token and IRM of the first existing market with a fresh oracle address, so the market is new
         MarketParams memory p = _params(cfg.positionMarkets.length > 0 ? cfg.positionMarkets[0] : bytes32(0));
         p.oracle = address(new FixedOracle());
         p.lltv = 0.385e18;
@@ -421,7 +427,7 @@ contract ForkCheckTest is AssumptionChecks {
     }
 }
 
-/// 示範用預言機：只為了讓新市場的參數組合是全新的。
+/// Demo oracle; it only exists to make the new market's parameters unique.
 contract FixedOracle {
     function price() external pure returns (uint256) {
         return 1e36;

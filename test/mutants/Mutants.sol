@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-/// @notice 標準 ERC-20（對照組）：只有轉帳會改餘額，沒有暫停、乘數、回呼。
-/// 下面每個變體只改一個地方，用來驗證檢查套件抓得到（突變測試）。
+/// @notice Standard ERC-20 (control): only transfers change balances; no pause, multiplier or callback.
+/// Each variant below changes one thing, to show the checks catch it (mutation test).
 contract StandardToken {
     string public name;
     string public symbol;
@@ -61,7 +61,7 @@ contract StandardToken {
     }
 }
 
-/// M1：發行人可以從任意地址扣量（對應 A1）。
+/// M1: the issuer can burn from any address (A1).
 contract MutantIssuerBurn is StandardToken("Issuer burn", "MBURN") {
     function burn(address from, uint256 amt) external onlyOwner {
         _bal[from] -= amt;
@@ -70,7 +70,7 @@ contract MutantIssuerBurn is StandardToken("Issuer burn", "MBURN") {
     }
 }
 
-/// M2：轉帳收 1% 手續費（對應 A2）。
+/// M2: 1% fee on transfer (A2).
 contract MutantFeeOnTransfer is StandardToken("Fee on transfer", "MFEE") {
     function _transfer(address from, address to, uint256 amt) internal override {
         uint256 fee = amt / 100;
@@ -81,7 +81,7 @@ contract MutantFeeOnTransfer is StandardToken("Fee on transfer", "MFEE") {
     }
 }
 
-/// M3：負向 rebase——餘額每天自動少 1%，沒有任何轉帳（對應 A1）。
+/// M3: negative rebase; balances drop 1% a day with no transfer (A1).
 contract MutantNegativeRebase is StandardToken("Negative rebase", "MREB") {
     uint256 public immutable start = block.timestamp;
 
@@ -103,7 +103,7 @@ contract MutantNegativeRebase is StandardToken("Negative rebase", "MREB") {
     }
 }
 
-/// M4：發行人可以暫停全部轉帳（對應 A4）。
+/// M4: the issuer can pause all transfers (A4).
 contract MutantPausable is StandardToken("Pausable", "MPAU") {
     bool public paused;
 
@@ -117,7 +117,7 @@ contract MutantPausable is StandardToken("Pausable", "MPAU") {
     }
 }
 
-/// M5：發行人可以凍結單一地址（黑名單，對應 A4）。
+/// M5: the issuer can freeze a single address (blacklist, A4).
 contract MutantBlacklist is StandardToken("Blacklist", "MBLK") {
     mapping(address => bool) public blacklisted;
 
@@ -131,7 +131,7 @@ contract MutantBlacklist is StandardToken("Blacklist", "MBLK") {
     }
 }
 
-/// M6：每顆代表的股數（乘數）可以往下調（對應 A5）。
+/// M6: the shares each token represents (multiplier) can be lowered (A5).
 contract MutantMultiplierDown is StandardToken("Multiplier down", "MMUL") {
     uint256 public multiplier = 1e18;
 
@@ -140,7 +140,7 @@ contract MutantMultiplierDown is StandardToken("Multiplier down", "MMUL") {
     }
 }
 
-/// M7：轉帳時呼叫收件合約（ERC-777／ERC-1363 型回呼，對應 A3）。
+/// M7: calls the receiving contract on transfer (ERC-777 / ERC-1363 style hook, A3).
 contract MutantTransferHook is StandardToken("Transfer hook", "MHOOK") {
     function _transfer(address from, address to, uint256 amt) internal override {
         super._transfer(from, to, amt);
@@ -151,7 +151,7 @@ contract MutantTransferHook is StandardToken("Transfer hook", "MHOOK") {
     }
 }
 
-/// M8：發行人以另一個名字（adminBurn）扣量（對應 A1；驗證不只抓 burn 這個名字）。
+/// M8: the issuer burns under another name, adminBurn (A1; shows the check is not tied to `burn`).
 contract MutantAdminBurn is StandardToken("Admin burn", "MABRN") {
     function adminBurn(address from, uint256 amt) external onlyOwner {
         _bal[from] -= amt;

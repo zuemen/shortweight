@@ -4,13 +4,13 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {ShortweightRegistry} from "../src/ShortweightRegistry.sol";
 
-/// @notice 給 invariant 測試隨機呼叫的操作：寫體檢、回報權限名單、時間前進。
+/// @notice Actions the invariant fuzzer calls at random: record a check, attest role holders, advance time.
 contract RegistryHandler is Test {
     ShortweightRegistry public reg;
     address public token = address(0xBEEF);
     uint256 public constant MAX_AGE = 7 days;
 
-    // 影子狀態：handler 自己記住最後一次體檢與最後一次回報的名單雜湊
+    // Ghost state: the handler tracks the last check and the last attested role-holder hash itself
     bytes32 public ghostCheckHash;
     bytes32 public ghostCurrentHash;
     bool public ghostHasCheck;
@@ -30,7 +30,7 @@ contract RegistryHandler is Test {
             if (v == 2) ++fails;
             s |= uint256(v) << (i * 4);
         }
-        bytes32 h = keccak256(abi.encode(roleSeed % 4)); // 只用 4 種名單，讓「同一份名單」常常出現
+        bytes32 h = keccak256(abi.encode(roleSeed % 4)); // only 4 distinct lists, so the same list comes up often
         reg.recordCheck(
             token,
             ShortweightRegistry.CheckInput({
@@ -64,7 +64,8 @@ contract RegistryHandler is Test {
     }
 }
 
-/// @notice 不變量：權限名單和體檢當時不同、或體檢過期，`isFresh` 一定回 false；違反條數一定等於 FAIL 個數。
+/// @notice Invariants: if the role holders changed since the check, or the check is stale, `isFresh` is false;
+///         the violated count always equals the number of FAIL results.
 contract ShortweightRegistryInvariantTest is Test {
     ShortweightRegistry reg;
     RegistryHandler handler;

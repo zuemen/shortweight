@@ -3,8 +3,8 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 
-/// @notice 轉帳時記錄「代幣有沒有回頭呼叫我」的合約（A3 用）。
-/// @dev 對任何呼叫都回傳 32 bytes 的 msg.sig，讓 ERC-1363 這類「收到要回選擇器」的代幣也不會因此 revert。
+/// @notice Records whether the token calls back into it during a transfer (used by A3).
+/// @dev Returns msg.sig as 32 bytes for any call, so ERC-1363 style tokens that expect the selector back do not revert.
 contract CallRecorder {
     uint256 public calls;
     bytes4 public lastSig;
@@ -19,9 +19,11 @@ contract CallRecorder {
 }
 
 /// @title AssumptionChecks
-/// @notice 把 Morpho Blue `IMorpho.sol` 寫的代幣假設（A1～A3）與兩項發行人能力（A4～A6）寫成可以對「任何一檔代幣、
-///         任何一個保管地址」執行的檢查。只在測試環境（本機或分叉）用，全部靠 cheatcode 冒充，不簽任何真實交易。
-/// @dev 每條檢查都在 snapshot 裡做、做完還原，互不影響。結果三種：PASS／FAIL／WARN，測不了寫 UNKNOWN 並附原因。
+/// @notice Turns the token assumptions written in Morpho Blue's `IMorpho.sol` (A1-A3) and issuer capabilities (A4-A6)
+///         into checks that run against any token and any holder address. Test environments only (local or fork):
+///         everything uses cheatcode impersonation, nothing is signed or sent.
+/// @dev Each check runs inside a snapshot and reverts it afterwards, so checks do not affect each other.
+///      Results are PASS, FAIL or WARN; a check that cannot run records UNKNOWN with a reason.
 abstract contract AssumptionChecks is Test {
     uint8 internal constant PASS = 1;
     uint8 internal constant FAIL = 2;
@@ -29,11 +31,11 @@ abstract contract AssumptionChecks is Test {
     uint8 internal constant UNKNOWN = 4;
 
     struct Target {
-        address token; // 被檢查的代幣
-        address holder; // 保管地址（例：Morpho Blue）
-        address codeSource; // 掃函式選擇器用的實作合約（proxy 要給實作地址；一般代幣就是 token 自己）
-        address[] privileged; // 鏈上查得到的權限持有者（例：BURNER_ROLE、PAUSER_ROLE 的地址）
-        uint256 amount; // 測試用的轉帳／扣量數量
+        address token; // token under test
+        address holder; // holder address (e.g. Morpho Blue)
+        address codeSource; // contract scanned for selectors (the implementation for a proxy; the token itself otherwise)
+        address[] privileged; // role holders found on chain (e.g. BURNER_ROLE, PAUSER_ROLE addresses)
+        uint256 amount; // amount used for test transfers and burns
     }
 
     struct Result {
@@ -43,14 +45,14 @@ abstract contract AssumptionChecks is Test {
         string reason;
     }
 
-    /// 沒有權限的地址：用來確認「只有權限持有者做得到」。
+    /// Unprivileged address, used to confirm only role holders can do something.
     address internal constant STRANGER = address(0x5157A7);
 
     // ------------------------------------------------------------------ A1
 
-    /// @notice A1「Morpho 的代幣餘額只會因 transfer／transferFrom 減少」。
-    /// 兩種做法：①時間前進 30 天、沒有任何轉帳，餘額不能變少（抓 rebase、持有費）；
-    ///         ②權限持有者與陌生人逐一呼叫已知的扣量函式（以保管地址為對象），餘額不能變少。
+    /// @notice A1: "Morpho's token balance only decreases through transfer and transferFrom."
+    /// Two probes: (1) warp 30 days with no transfer; the balance must not fall (catches rebases and holding fees);
+    ///         (2) each role holder and a stranger call known burn-style functions on the holder; the balance must not fall.
     function checkA1(Target memory t) internal returns (Result memory r, address burner, bytes4 burnSel) {
         uint256 b0 = _bal(t.token, t.holder);
         if (b0 == 0) return (_unknown("A1", "holder balance is 0; nothing to test"), address(0), bytes4(0));
@@ -85,7 +87,7 @@ abstract contract AssumptionChecks is Test {
         }
     }
 
-    /// 時間前進 30 天、沒有任何轉帳，餘額不能變少。
+    /// Warp 30 days with no transfer; the balance must not fall.
     function _a1TimeDrift(Target memory t, uint256 b0) internal returns (Result memory r) {
         r.id = "A1";
         uint256 snap = vm.snapshotState();
@@ -154,7 +156,7 @@ abstract contract AssumptionChecks is Test {
 
     // ------------------------------------------------------------------ A2
 
-    /// @notice A2「transfer／transferFrom 時寄件人與收件人的餘額變動要剛好等於數量」（不支援轉帳收費）。
+    /// @notice A2: "On transfer and transferFrom, sender and receiver balances change by exactly the amount" (no fee-on-transfer).
     function checkA2(Target memory t) internal returns (Result memory r) {
         r.id = "A2";
         uint256 amt = t.amount;
@@ -181,7 +183,7 @@ abstract contract AssumptionChecks is Test {
         if (r.status == FAIL) r.reason = "balance changes differ from the transferred amount";
     }
 
-    /// 從保管地址轉 amount 給 to（viaSpender 時先 approve 再由第三方 transferFrom），回傳兩邊實際變動。
+    /// Moves amount from the holder to `to` (with viaSpender: approve, then a third party calls transferFrom) and returns both deltas.
     function _measure(Target memory t, address to, bool viaSpender)
         internal
         returns (bool ok, uint256 senderDelta, uint256 receiverDelta)
@@ -208,8 +210,8 @@ abstract contract AssumptionChecks is Test {
 
     // ------------------------------------------------------------------ A3
 
-    /// @notice A3「transfer／transferFrom 時代幣不會回頭呼叫 Morpho」。做法：收件人、寄件人換成會記錄呼叫的合約，
-    ///         看轉帳過程中代幣有沒有呼叫它。
+    /// @notice A3: "The token does not call back into Morpho on transfer or transferFrom." A recording contract stands in
+    ///         as receiver and sender, and we check whether the token calls it during the transfer.
     function checkA3(Target memory t) internal returns (Result memory r) {
         r.id = "A3";
         uint256 snap = vm.snapshotState();
@@ -248,8 +250,9 @@ abstract contract AssumptionChecks is Test {
 
     // ------------------------------------------------------------------ A4
 
-    /// @notice A4「發行人能不能暫停或凍結」：Morpho 的活性假設寫「餘額與授權正確時 transfer 不應 revert」，
-    ///         暫停或凍結會讓提領卡住。能力存在但目前沒用 → WARN；現在就是暫停狀態 → FAIL。
+    /// @notice A4: can the issuer pause or freeze? Morpho's liveness assumption says transfer should not revert when balance
+    ///         and allowance are sufficient; a pause or freeze would lock withdrawals. Capability present but unused: WARN;
+    ///         paused right now: FAIL.
     function checkA4(Target memory t) internal returns (Result memory r) {
         r.id = "A4";
         (bool readable, bool pausedNow) = _readBool(t.token, "paused()");
@@ -289,7 +292,7 @@ abstract contract AssumptionChecks is Test {
         return "setPaused(bool)";
     }
 
-    /// 每個權限持有者試一次第 p 種暫停／凍結函式；第一個讓保管地址轉不出去的，回傳描述。
+    /// Each role holder tries pause/freeze function p once; returns a description for the first one that blocks the holder's transfer.
     function _a4Probe(Target memory t, uint256 p) internal returns (string memory) {
         bytes4 sel = bytes4(keccak256(bytes(_a4Name(p))));
         bytes memory data = p == 0
@@ -320,8 +323,8 @@ abstract contract AssumptionChecks is Test {
 
     // ------------------------------------------------------------------ A5
 
-    /// @notice A5「每顆代幣代表的股數能不能往下調」（乘數）。raw 餘額不動，但每顆值多少會變，
-    ///         所以不違反 A1，記 WARN。
+    /// @notice A5: can the shares each token represents be lowered (multiplier)? Raw balances stay the same but each token
+    ///         is worth less, so this does not break A1; recorded as WARN.
     function checkA5(Target memory t) internal returns (Result memory r) {
         r.id = "A5";
         (bool readable, uint256 m0, string memory getter) = _readMultiplier(t.token);
@@ -376,7 +379,7 @@ abstract contract AssumptionChecks is Test {
         (bool ok,) = t.token.call(data);
         (, m,) = _readMultiplier(t.token);
         if (ok) {
-            // 有些實作要等生效時間；往後推一天再讀一次
+            // some implementations apply after a delay; warp one day and read again
             vm.warp(block.timestamp + 1 days);
             vm.roll(block.number + 1);
             (, uint256 m2,) = _readMultiplier(t.token);
@@ -387,7 +390,8 @@ abstract contract AssumptionChecks is Test {
 
     // ------------------------------------------------------------------ A6
 
-    /// @notice A6「代幣上的報價暫停旗標只是建議」：讀得到 oraclePaused() 就記 WARN 並說明誰能切換；讀不到記 UNKNOWN。
+    /// @notice A6: the token's oracle-pause flag is only advisory. If oraclePaused() is readable, record WARN and who can
+    ///         flip it; otherwise UNKNOWN.
     function checkA6(Target memory t) internal returns (Result memory r) {
         r.id = "A6";
         (bool readable, bool v) = _readBool(t.token, "oraclePaused()");
@@ -410,9 +414,9 @@ abstract contract AssumptionChecks is Test {
         r.reason = "the flag is advisory; a market oracle that ignores it keeps using the last price";
     }
 
-    // ------------------------------------------------------------------ 工具
+    // ------------------------------------------------------------------ helpers
 
-    /// @notice 在合約 bytecode 裡找 PUSH4 <selector>（solc 的函式分派表就是這個形狀）。
+    /// @notice Looks for PUSH4 <selector> in the bytecode (the shape of solc's dispatch table).
     function hasSelector(address code, bytes4 sel) internal view returns (bool) {
         bytes memory c = code.code;
         if (c.length < 5) return false;
@@ -469,14 +473,14 @@ abstract contract AssumptionChecks is Test {
         return "UNKNOWN";
     }
 
-    /// @notice 把一條結果寫成 JSON 物件（evidence／reason 內不含雙引號，見上方各檢查的字串）。
+    /// @notice Writes one result as a JSON object (evidence and reason contain no double quotes; see the strings above).
     function resultJson(Result memory r) internal pure returns (string memory) {
         return string.concat(
             '{"id":"', r.id, '","status":"', statusName(r.status), '","evidence":"', r.evidence, '","reason":"', r.reason, '"}'
         );
     }
 
-    /// @notice 六條結果打包成登錄合約要的 statuses（第 i 條放 bit [4i, 4i+4)）。
+    /// @notice Packs the six results into the registry's statuses format (result i at bits [4i, 4i+4)).
     function packStatuses(Result[6] memory rs) internal pure returns (uint256 s) {
         for (uint256 i; i < 6; ++i) s |= uint256(rs[i].status) << (i * 4);
     }
