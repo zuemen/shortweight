@@ -108,6 +108,7 @@ select { min-height: 44px; padding: 8px; background: var(--field); color: var(--
 .verdict .v small { font-size: 18px; font-weight: 500; color: var(--muted); }
 .verdict .v.fail { color: var(--fail); }
 .verdict .n { font-size: 13px; color: var(--muted); }
+.verdict .n.small { font-size: 12px; margin-top: 4px; }
 
 h2 { font-size: 18px; font-weight: 600; margin: 36px 0 4px; }
 .section-note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
@@ -151,6 +152,8 @@ td { border-bottom: 1px solid var(--rule); padding: 10px 8px 10px 0; vertical-al
 .limits li { margin: 4px 0; }
 .sources { font-size: 13px; color: var(--muted); }
 .sources td { font-size: 13px; color: var(--muted); }
+.shortfall { font-size: 13px; margin: 0 0 4px; }
+.shortfall td, .shortfall th { font-size: 13px; white-space: nowrap; }
 .write { margin: 32px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); }
 .info { border: 0; background: none; color: var(--pass); cursor: pointer; font-size: 13px; padding: 0 2px; }
 

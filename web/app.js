@@ -8,7 +8,9 @@
 
   const fmt = (n, d = 2) =>
     n === null || n === undefined ? "Unknown" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 });
-  const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
+  const short = (a) => (a ? esc(`${String(a).slice(0, 6)}…${String(a).slice(-4)}`) : "");
+  const num = (v) => esc(Number(v));
+  const httpsHref = (u) => (/^https:\/\//i.test(String(u ?? "")) ? esc(u) : null);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const st = (s) => `<span class="st st-${esc(s)}">${esc(s)}</span>`;
   const stem = (f) => f.replace(/\.json$/, "");
@@ -50,13 +52,13 @@
   function updateMeta() {
     const list = reportsFor($("#addr").value);
     const sel = $("#blockSel");
-    sel.innerHTML = list.map((r) => `<option value="${esc(stem(r.file))}">${r.forkBlock}</option>`).join("");
+    sel.innerHTML = list.map((r) => `<option value="${esc(stem(r.file))}">${num(r.forkBlock)}</option>`).join("");
     sel.disabled = list.length === 0;
     const v = $("#addr").value.trim();
     if (list.length) {
       const r = list[list.length - 1];
       sel.value = stem(r.file);
-      $("#addrMeta").textContent = `${r.tokenSymbol} · chain 4663 · fork block ${r.forkBlock}`;
+      $("#addrMeta").textContent = `${r.tokenSymbol} · chain 4663 · fork block ${Number(r.forkBlock)}`;
     } else {
       $("#addrMeta").textContent = /^0x[0-9a-fA-F]{40}$/.test(v) ? "Not in the precomputed list" : "";
     }
@@ -79,7 +81,7 @@
     const id = $("#blockSel").value || stem(list[list.length - 1].file);
     const rep = await getJSON(`reports/${id}.json`);
     setTag(rep.forkBlock);
-    $("#precomputed").textContent = `Precomputed on fork block ${rep.forkBlock} (${rep.forkTimestampUtc.replace("T", " ").replace("Z", " UTC")}) . Playing stored results; the fork is not re-run here.`;
+    $("#precomputed").textContent = `Precomputed on fork block ${Number(rep.forkBlock)} (${rep.forkTimestampUtc.replace("T", " ").replace("Z", " UTC")}) . Playing stored results; the fork is not re-run here.`;
     const ol = $("#runList");
     ol.innerHTML = rep.results
       .map((r) => `<li><span class="id">${esc(r.id)}</span><span>${esc(r.title)}</span><span class="res">${st("RUN").replace(">RUN<", ">Running…<")}</span></li>`)
@@ -111,20 +113,21 @@
         <h1>${sym}: pre-listing check against Morpho Blue's token assumptions</h1>
         <p class="sub">Results from a local fork; no mainnet transactions were sent.</p>
         <p class="sub mono">Token <button class="addr-copy" data-copy="${esc(rep.token)}" title="Copy full address">${short(rep.token)}</button>
-          · Chain ${rep.chainId} · Fork block ${rep.forkBlock} · ${esc(rep.forkTimestampUtc.replace("T", " ").replace("Z", " UTC"))} · ${esc(rep.reportId)}</p>
+          · Chain ${num(rep.chainId)} · Fork block ${num(rep.forkBlock)} · ${esc(rep.forkTimestampUtc.replace("T", " ").replace("Z", " UTC"))} · ${esc(rep.reportId)}</p>
       </div>
 
       <div class="verdict" aria-live="polite">
         <div><div class="k">Assumptions violated</div>
-          <div class="v ${rep.violated ? "fail" : ""}">${rep.violated} <small>/ ${rep.assumptionsTotal}</small></div>
-          <div class="n">fork block ${rep.forkBlock}</div></div>
+          <div class="v ${rep.violated ? "fail" : ""}">${num(rep.violated)} <small>/ ${num(rep.assumptionsTotal)}</small></div>
+          <div class="n">fork block ${num(rep.forkBlock)}</div></div>
         <div><div class="k">Positions stuck <button class="info" data-info="pos" aria-label="Source of position counts">ⓘ</button></div>
-          <div class="v ${rep.positionsStuck ? "fail" : ""}">${rep.positionsStuck ?? "Unknown"} <small>/ ${rep.positionsTotal ?? "?"}</small></div>
+          <div class="v ${rep.positionsStuck ? "fail" : ""}">${rep.positionsStuck == null ? "Unknown" : num(rep.positionsStuck)} <small>/ ${rep.positionsTotal == null ? "?" : num(rep.positionsTotal)}</small></div>
           <div class="n">${rep.burnPct !== null ? `issuer burn of ${fmt(rep.burnPct)}% (scenario)` : "no burn function found"}</div>
           <div class="n" id="info-pos" hidden>${esc(srcOf("positions"))}</div></div>
         <div><div class="k">Suggested supply cap</div>
           <div class="v">${rep.supplyCapUsdg !== null ? `${fmt(rep.supplyCapUsdg, 0)} <small>USDG</small>` : `<small>Unknown</small>`}</div>
-          <div class="n">Max LTV ${rep.maxLtvPct !== null ? `${fmt(rep.maxLtvPct)}%` : "Unknown"} for a new market</div></div>
+          <div class="n">Max LLTV ${rep.maxLtvPct !== null ? `${fmt(rep.maxLtvPct)}%` : "Unknown"} for a new market</div>
+          <div class="n small">Example inputs: b = ${esc(rep.assumptionValues.b)}, A = ${fmt(rep.assumptionValues.aUsdg)} USDG</div></div>
       </div>
 
       <h2>Assumptions</h2>
@@ -133,25 +136,27 @@
         <details class="asm" ${r.status === "FAIL" ? "open" : ""}>
           <summary><span class="id">${esc(r.id)}</span><span>${esc(r.title)}</span>${st(r.status)}</summary>
           <div class="body">
-            <blockquote>“${esc(r.quote)}” <a href="${esc(r.source)}">${esc(r.sourceLabel)}</a></blockquote>
+            <blockquote>“${esc(r.quote)}” ${httpsHref(r.source) ? `<a href="${httpsHref(r.source)}">${esc(r.sourceLabel)}</a>` : esc(r.sourceLabel)}</blockquote>
             ${r.quoteNote ? `<p class="why">${esc(r.quoteNote)}</p>` : ""}
             ${r.evidence ? `<p class="ev">${esc(r.evidence)}</p>` : ""}
             ${r.reason ? `<p class="why">${esc(r.reason)}</p>` : ""}
           </div>
         </details>`).join("")}
       </div>
-      ${rep.burnerRoleHolders ? `<p class="section-note">BURNER_ROLE holders on the fork: ${rep.burnerRoleHolders}. A1 tries every role assignment as the caller, so an address with two roles is counted twice. Role-holder list hash ${short(rep.roleHoldersHash)} is stored with the check; if the list changes, the check is marked stale.</p>` : ""}
+      ${rep.burnerRoleHolders ? `<p class="section-note">BURNER_ROLE holders on the fork: ${num(rep.burnerRoleHolders)}. Each address is tried once as the caller. Role-holder list hash ${short(rep.roleHoldersHash)} is stored with the check; once a checker attests a different list hash for this token, this check is no longer fresh.</p>` : ""}
 
       <h2>Withdrawal replay</h2>
       <p class="section-note">Scenario: a role holder burns from Morpho's balance on the fork.</p>
+      ${shortfallTable(rep)}
       <div id="replay"></div>
 
       <h2>Recommendation</h2>
       <div class="recs">
         <div class="rec"><div class="k label">Suggested supply cap</div>
           <div class="rv">${rep.supplyCapUsdg !== null ? `${fmt(rep.supplyCapUsdg)} USDG` : "Unknown"}</div>
-          <div class="f">${rep.supplyCapUsdg !== null ? `${esc(rep.supplyCapFormula)}<br>Q_risk × P = ${fmt(rep.supplyCapInputs.Q_riskTimesP / 1e6)} USDG · B_aff = ${fmt(rep.supplyCapInputs.B_aff / 1e6)} USDG · S_aff = ${fmt(rep.supplyCapInputs.S_aff / 1e6)} USDG · k ≈ ${fmt(rep.supplyCapInputs.k, 4)} · b = ${esc(rep.assumptionValues.b)} · A = ${fmt(rep.assumptionValues.aUsdg)} USDG (user input)` : esc(rep.supplyCapReason)}</div></div>
-        <div class="rec"><div class="k label">Max LTV (LLTV) for a new market</div>
+          <div class="f">${rep.supplyCapUsdg !== null ? `${esc(rep.supplyCapFormula)}<br>Q_risk × P = ${fmt(Number(rep.supplyCapInputs.Q_riskTimesP) / 1e6)} USDG · B_aff = ${fmt(Number(rep.supplyCapInputs.B_aff) / 1e6)} USDG · S_aff = ${fmt(Number(rep.supplyCapInputs.S_aff) / 1e6)} USDG · k ≈ ${fmt(rep.supplyCapInputs.k, 4)} · b = ${esc(rep.assumptionValues.b)} · A = ${fmt(rep.assumptionValues.aUsdg)} USDG (user input)` : esc(rep.supplyCapReason)}</div>
+          ${capBasisNote(rep)}</div>
+        <div class="rec"><div class="k label">Max LLTV for a new market</div>
           <div class="rv">${rep.maxLtvPct !== null ? `${fmt(rep.maxLtvPct)}%` : "Unknown"}</div>
           <div class="f">${rep.maxLtvPct !== null ? `${esc(rep.maxLtvFormula)}<br>E = enabled on Morpho: ${esc(rep.lltvEnabledPct.join(", "))} · current market ${fmt(rep.currentLltvPct)}%` : esc(rep.maxLtvReason)}</div></div>
         ${rep.collateralUsd !== null ? `<div class="rec"><div class="k label">Held by Morpho <button class="info" data-info="usd" aria-label="Source">ⓘ</button></div>
@@ -159,7 +164,7 @@
           <div class="f" id="info-usd" hidden>${esc(srcOf("collateralUsd"))}; 1 USDG treated as 1 USD</div></div>` : ""}
         ${rep.guardDemo ? `<div class="rec"><div class="k label">Guarded market creation (on the fork)</div>
           <div class="rv">${rep.guardDemo.created ? "Created" : "Blocked"}</div>
-          <div class="f">GuardedMarketCreator → Morpho createMarket for ${sym} at ${fmt(rep.guardDemo.lltvTried / 1e16)}% LLTV: ${esc(rep.guardDemo.result)}</div></div>` : ""}
+          <div class="f">GuardedMarketCreator → Morpho createMarket for ${sym} at ${fmt(Number(rep.guardDemo.lltvTried) / 1e16)}% LLTV: ${esc(rep.guardDemo.result)}</div></div>` : ""}
       </div>
 
       <h2>Limitations and assumptions</h2>
@@ -190,22 +195,51 @@
     renderReplay(rep, rep.replay);
   }
 
+  const BASIS_LABEL = { stuck_ledger: "Q_risk = collateral of positions that cannot withdraw", ledger_gap: "Q_risk = ledger minus balance (shortfall)" };
+
+  // Shortfall per burn scenario: ledger minus Morpho's balance after the burn, independent of withdrawal order
+  function shortfallTable(rep) {
+    if (!rep.replays || !rep.replays.length) return "";
+    const sym = esc(rep.tokenSymbol);
+    const rows = rep.replays.map((r) => `<tr><td class="mono">${fmt(r.burnPct)}%</td><td class="mono">${num(r.positionsStuck)} / ${num(r.positionsTotal)}</td>
+      <td class="mono">${fmt(r.shortfall, 6)} ${sym}</td><td class="mono">${r.shortfallUsdg == null ? "Unknown" : `${fmt(r.shortfallUsdg)} USDG`}</td></tr>`).join("");
+    return `<div class="tbl-wrap"><table class="shortfall"><thead><tr><th>Burn</th><th>Stuck</th><th>Shortfall</th><th>Shortfall (USDG)</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <p class="section-note">Shortfall = Morpho's ledger minus its balance after the burn. When it is above zero, whoever withdraws last cannot withdraw in full. The order of withdrawals decides who that is, not how much is missing. USDG values use the market oracle price.</p>`;
+  }
+
+  // Which term set V_risk, and the cap under the other Q_risk basis (comparison only)
+  function capBasisNote(rep) {
+    const by = rep.supplyCapByBasis;
+    if (!by || rep.supplyCapUsdg === null) return "";
+    const basis = rep.supplyCapQBasis;
+    const other = Object.keys(by).find((k) => k !== basis);
+    const bound = rep.supplyCapBoundBy === "B_aff"
+      ? "V_risk is set by B_aff (all USDG borrowed in the affected markets)."
+      : rep.supplyCapBoundBy === "Q_risk" ? "V_risk is set by Q_risk × P." : "";
+    const o = other ? by[other] : null;
+    const cmp = o
+      ? `Comparison, not the recommendation: with ${esc(BASIS_LABEL[other] || other)}, k ≈ ${fmt(o.k, 4)} and the cap would be ${o.supplyCapUsdg !== null ? `${fmt(o.supplyCapUsdg)} USDG` : `Unknown (${esc(o.reason)})`}.`
+      : "";
+    return `<div class="f">Basis: ${esc(BASIS_LABEL[basis] || basis)}. ${bound}</div>${cmp ? `<div class="f">${cmp}</div>` : ""}`;
+  }
+
   function renderReplay(rep, rp) {
     clearTimers();
     const host = $("#replay");
     const sym = esc(rep.tokenSymbol);
     if (!rp) {
-      host.innerHTML = `<p class="final">All ${rep.positionsTotal ?? "?"} positions can withdraw</p>
+      host.innerHTML = `<p class="final">All ${rep.positionsTotal == null ? "?" : num(rep.positionsTotal)} positions can withdraw</p>
         <p class="section-note">No balance-reducing function was found, so there is nothing to replay.</p>`;
       return;
     }
-    const scen = rep.replays.map((r) => `<button class="btn" data-bps="${r.burnPct}" aria-pressed="${r.burnPct === rp.burnPct}">${fmt(r.burnPct)}%</button>`).join("");
+    const scen = rep.replays.map((r) => `<button class="btn" data-bps="${num(r.burnPct)}" aria-pressed="${r.burnPct === rp.burnPct}">${fmt(r.burnPct)}%</button>`).join("");
     const max = Math.max(...rp.positions.map((p) => p.collateral));
     host.innerHTML = `
       <div class="scen"><span class="label-inline">Burn scenario</span>${scen}</div>
-      <p class="section-note mono">Morpho ledger ${fmt(rp.ledger)} ${sym} · balance ${fmt(rp.balanceBefore)} → ${fmt(rp.balanceAfterBurn)} after burning ${fmt(rp.burned)} ${sym} · positions withdraw smallest first</p>
+      <p class="section-note mono">Morpho ledger ${fmt(rp.ledger)} ${sym} · balance ${fmt(rp.balanceBefore)} → ${fmt(rp.balanceAfterBurn)} after burning ${fmt(rp.burned)} ${sym} · positions withdraw smallest first · shortfall ${fmt(rp.shortfall, 6)} ${sym}${rp.shortfallUsdg == null ? "" : ` (${fmt(rp.shortfallUsdg)} USDG)`}</p>
       <div class="grid" id="cells">${rp.positions.map((p, i) =>
-        `<span class="cell" data-i="${i}" style="width:${Math.round(8 + Math.sqrt(p.collateral / max) * 56)}px" aria-label="Position ${i + 1}, ${fmt(p.collateral)} ${sym}: pending"></span>`).join("")}</div>
+        `<span class="cell" data-i="${i}" style="width:${Math.round(8 + Math.sqrt(Number(p.collateral) / max) * 56)}px" aria-label="Position ${i + 1}, ${fmt(p.collateral)} ${sym}: pending"></span>`).join("")}</div>
       <p class="counter" id="counter" aria-live="polite"></p>
       <p class="final" id="final"></p>
       <div class="controls"><button class="btn" id="rpReplay">Replay</button><button class="btn" id="rpStep">Step</button><button class="btn" id="rpPause">Pause</button></div>
@@ -229,8 +263,8 @@
 
     const finalText = () =>
       rp.positionsStuck
-        ? `${rp.positionsStuck} of ${rp.positionsTotal} positions cannot withdraw · ${fmt(rp.stuckAmount)} ${sym}`
-        : `All ${rp.positionsTotal} positions can withdraw`;
+        ? `${Number(rp.positionsStuck)} of ${Number(rp.positionsTotal)} positions cannot withdraw · ${fmt(rp.stuckAmount)} ${rep.tokenSymbol}`
+        : `All ${Number(rp.positionsTotal)} positions can withdraw`;
     const paint = (i) => {
       const p = rp.positions[i];
       cells[i].classList.add(p.withdrawn ? "ok" : "stuck");
@@ -297,21 +331,21 @@
     const rows = reg.checks.slice().sort((a, b) => a.recordedAtUtc.localeCompare(b.recordedAtUtc) || a.forkBlock - b.forkBlock);
     host.innerHTML = `
       <h1 class="page-title">Registry</h1>
-      <p class="reg-meta mono">ShortweightRegistry ${esc(reg.registry)} · ${esc(reg.network)} · freshness window ${reg.maxAgeSeconds / 86400} days</p>
+      <p class="reg-meta mono">ShortweightRegistry ${esc(reg.registry)} · ${esc(reg.network)} · freshness window ${num(Number(reg.maxAgeSeconds) / 86400)} days</p>
       <p class="section-note">${esc(reg.note)}</p>
       <div class="tbl-wrap"><table class="reg">
         <thead><tr><th>Recorded (UTC)</th><th>Token</th><th>Fork block</th><th>Violated</th><th>Stuck</th><th class="hide-sm">Report hash</th><th class="hide-sm">Tx</th><th>Status</th></tr></thead>
         <tbody>${rows.map((r, i) => {
           const prev = rows.slice(0, i).reverse().find((p) => p.token === r.token);
           const ch = (k) => (prev && prev[k] !== r[k] ? "changed" : "");
-          return `<tr class="r" tabindex="0" data-i="${i}">
+          return `<tr class="r" tabindex="0" data-i="${Number(i)}">
             <td class="mono">${esc(r.recordedAtUtc.replace("T", " ").replace("Z", ""))}</td><td>${esc(r.tokenSymbol)}</td>
-            <td class="mono">${r.forkBlock}</td><td class="mono ${ch("violated")}">${r.violated} / ${r.assumptionsTotal}</td>
-            <td class="mono ${ch("positionsStuck")}">${r.positionsStuck} / ${r.positionsTotal ?? "?"}</td>
+            <td class="mono">${num(r.forkBlock)}</td><td class="mono ${ch("violated")}">${num(r.violated)} / ${num(r.assumptionsTotal)}</td>
+            <td class="mono ${ch("positionsStuck")}">${num(r.positionsStuck)} / ${r.positionsTotal == null ? "?" : num(r.positionsTotal)}</td>
             <td class="mono hide-sm">${short(r.reportHash)}</td><td class="mono hide-sm">${short(r.txHash)}</td>
             <td>${r.isFresh ? "Fresh" : `<span class="fresh-no">Re-check needed</span>`}</td></tr>
-            <tr class="detail" data-d="${i}" ${focusHash === r.reportHash ? "" : "hidden"}><td colspan="8">
-              Supply cap ${r.supplyCapUsdg !== null ? `${fmt(r.supplyCapUsdg)} USDG` : "Unknown"} · Max LTV ${r.maxLtvPct !== null ? `${fmt(r.maxLtvPct)}%` : "Unknown"}
+            <tr class="detail" data-d="${Number(i)}" ${focusHash === r.reportHash ? "" : "hidden"}><td colspan="8">
+              Supply cap ${r.supplyCapUsdg !== null ? `${fmt(r.supplyCapUsdg)} USDG` : "Unknown"} · Max LLTV ${r.maxLtvPct !== null ? `${fmt(r.maxLtvPct)}%` : "Unknown"}
               · role-holder hash <span class="mono">${short(r.roleHoldersHash)}</span> · <a href="#report/${esc(stem(r.report))}">open report</a>
               ${prev ? "" : " · first record for this token"}</td></tr>`;
         }).join("")}</tbody></table></div>`;
