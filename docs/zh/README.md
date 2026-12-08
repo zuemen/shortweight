@@ -1,5 +1,7 @@
 # 短秤 Shortweight
 
+> 以英文版 README.md 為準；本檔只同步有變的數字與雜湊，同步到 commit b785bcd。
+
 上架前，拿借貸協議自己寫的代幣假設，在分叉上逐條驗這檔代幣。
 
 英文版（主要版本）：[README.md](../../README.md)。
@@ -55,12 +57,12 @@ Robinhood Chain 上的 NVDA 股票代幣有 `burn(address,uint256)`。在分叉�
 | 項目 | 結果 |
 |---|---|
 | 突變測試 | 8 種代幣變體，抓到 8／8 |
-| src/ 行覆蓋率 | 100%（93/93） |
-| src/ 分支覆蓋率 | 100%（20/20） |
+| src/ 行覆蓋率 | 100%（97/97） |
+| src/ 分支覆蓋率 | 100%（22/22） |
 | 登錄合約 invariant | 3 條，各 128 runs × depth 32，0 revert |
 | Slither 0.11.6 | High 0、Medium 0、Low 3 |
 
-原始輸出見 [docs/quality.md](../quality.md)（commit d129875）。
+原始輸出見 [docs/quality.md](../quality.md)（重新量測於 commit 14e6eb7）。
 
 ## 發展藍圖
 
