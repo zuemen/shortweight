@@ -54,7 +54,7 @@ The token is not broken. It does what its issuer designed it to do. The gap is t
 
 The maximum LLTV of 62.5% equals the LLTV of the existing market that holds the stuck position. After a 5% burn, collateral value is still above borrowing power; the problem is the withdrawal queue.
 
-Every figure and the command that reproduces it: [docs/sources.md](docs/sources.md).
+NVDA report hash (SHA-256 of the report JSON): `0x59234616e98f8b98991c3ad7890e7a7e8b7392099ec9a12494d41c3dcc0e005f`. Every figure and the command that reproduces it: [docs/sources.md](docs/sources.md).
 
 ## Why Arbitrum
 
