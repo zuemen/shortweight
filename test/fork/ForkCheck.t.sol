@@ -161,18 +161,30 @@ contract ForkCheckTest is AssumptionChecks {
         return vm.toString(n);
     }
 
-    /// 扣量 0.1%、1%、5%、10% 各重播一次；回傳 JSON 與 5% 那次卡住部位所在的市場（給 F3）。
+    /// Replays a burn of 0.1%, 1%, 5% and 10%. If SW_BURN_BPS (1-9999) is set and is not one of those, it is
+    /// replayed once more and appended last. Returns the replay JSON and the markets holding stuck positions
+    /// for F3: from the SW_BURN_BPS replay when the variable is set, otherwise from the 5% replay.
     function _replays(address burner, bytes4 burnSel)
         internal
         returns (string memory replays, string memory stuckMarkets)
     {
         stuckMarkets = "[]";
+        uint256 extra = vm.envOr("SW_BURN_BPS", uint256(0));
+        require(extra < 10_000, "SW_BURN_BPS must be 1-9999");
         if (burner == address(0)) return ("", stuckMarkets);
+        uint256 f3Bps = extra == 0 ? 500 : extra;
         uint256[4] memory bpsList = [uint256(10), 100, 500, 1000];
+        bool listed;
         for (uint256 i; i < bpsList.length; ++i) {
             Replay memory rp = _replay(burner, burnSel, bpsList[i]);
             replays = string.concat(replays, i > 0 ? "," : "", _replayJson(rp));
-            if (bpsList[i] == 500) stuckMarkets = rp.stuckMarketsJson;
+            if (bpsList[i] == f3Bps) stuckMarkets = rp.stuckMarketsJson;
+            if (bpsList[i] == extra) listed = true;
+        }
+        if (extra != 0 && !listed) {
+            Replay memory rp = _replay(burner, burnSel, extra);
+            replays = string.concat(replays, ",", _replayJson(rp));
+            stuckMarkets = rp.stuckMarketsJson;
         }
     }
 
@@ -386,7 +398,7 @@ contract ForkCheckTest is AssumptionChecks {
                 reportURI: ""
             })
         );
-        GuardedMarketCreator guard = new GuardedMarketCreator(IMorphoCreateMarket(address(morpho)), reg, 7 days);
+        GuardedMarketCreator guard = new GuardedMarketCreator(IMorphoCreateMarket(address(morpho)), reg, 7 days, 3);
         // 借用第一個既有市場的借出幣與利率模型，換一個新的預言機地址，確保是「新市場」
         MarketParams memory p = _params(cfg.positionMarkets.length > 0 ? cfg.positionMarkets[0] : bytes32(0));
         p.oracle = address(new FixedOracle());
@@ -403,6 +415,8 @@ contract ForkCheckTest is AssumptionChecks {
         if (s == GuardedMarketCreator.AssumptionsViolated.selector) return "AssumptionsViolated";
         if (s == GuardedMarketCreator.NoFreshCheck.selector) return "NoFreshCheck";
         if (s == GuardedMarketCreator.LltvAboveSuggested.selector) return "LltvAboveSuggested";
+        if (s == GuardedMarketCreator.TooFewAssumptions.selector) return "TooFewAssumptions";
+        if (s == GuardedMarketCreator.AssumptionUnknown.selector) return "AssumptionUnknown";
         return string.concat("reverted ", vm.toString(r));
     }
 }
