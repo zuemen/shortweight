@@ -16,7 +16,7 @@
   {
    "id": "A1",
    "status": "FAIL",
-   "evidence": "burn(address,uint256) [0x9dc29fac] reduced the holder balance when called by 5 of 17 privileged addresses (first: 0x13643b89b19245201b29d556EDDe5CF18f749C08); adminBurn(address,uint256) [0x06dd0419] reduced the holder balance when called by 1 of 17 privileged addresses (first: 0x957B6de6525C63349f7619743Ef1E0ad93cd74D4)",
+   "evidence": "burn(address,uint256) [0x9dc29fac] reduced the holder balance when called by 3 of 15 privileged addresses (first: 0x13643b89b19245201b29d556EDDe5CF18f749C08); adminBurn(address,uint256) [0x06dd0419] reduced the holder balance when called by 1 of 15 privileged addresses (first: 0x957B6de6525C63349f7619743Ef1E0ad93cd74D4)",
    "reason": "balance can decrease without transfer or transferFrom",
    "title": "Balance only decreases on transfer",
    "quote": "The token balance of Morpho should only decrease on `transfer` and `transferFrom`. In particular, tokens with burn functions are not supported.",
@@ -2707,11 +2707,11 @@
    "date": null
   }
  ],
- "reportHash": "0xee96dfc354d9e293624e5aeede2c4c789554d7329e1d6c63f6ee79b32dda147f",
+ "reportHash": "0x611ef44fca573b937e6e205cb25bfdc94be55893e464fb9abbe68881efb560ae",
  "registryTx": {
   "network": "local anvil (chain 31337)",
   "registry": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-  "txHash": "0xaf3ea0e470d22dd987f721b617d1472e61452c3afbee9e17397830007b2460b6",
+  "txHash": "0x1d695169f0c6cf1e459505edf2d814d53d2d7caa892fa352f72fd27ee45f2efd",
   "block": 3
  }
 }

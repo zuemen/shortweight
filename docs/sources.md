@@ -33,7 +33,7 @@ Fork block 127,835,253 (2026-12-02 02:47:11 UTC). To reproduce, follow the secon
 | Positions with collateral | 95 (95 from the API, 95 after re-reading on-chain and removing duplicates) | `replays[].positionsTotal` |
 | Markets with NVDA as collateral | 20 | `marketIds` in `config/NVDA.json` (Morpho API, 2026-12-02 ~02:3x UTC) |
 | Role holders, all roles | 17 role assignments across 15 addresses, all still true under `hasRole` on the fork; 3 addresses hold BURNER_ROLE | `roles`; events read up to block 127,830,579 |
-| A1 | FAIL: `burn(address,uint256)` succeeded from 5 of the 17 role assignments tried as caller (first 0x1364…9C08); `adminBurn(address,uint256)` from 1 of 17 (0x957B…74D4); an unprivileged caller failed. An address with two roles is tried once per role | `results[0]` |
+| A1 | FAIL: `burn(address,uint256)` succeeded from 3 of the 15 role-holder addresses tried as caller (first 0x1364…9C08); `adminBurn(address,uint256)` from 1 of 15 (0x957B…74D4); an unprivileged caller failed. Each address is tried once, even if it holds several roles | `results[0]` |
 | A2 | PASS: a transfer of 5.067010581793661885 NVDA moved exactly that amount for sender and receiver, for both `transfer` and `transferFrom` | `results[1]` |
 | A3 | PASS: no call into the sending or receiving contract during transfer | `results[2]` |
 | A4 | WARN: `paused()` reads false; after `pause()` from 0xFCcF…Ab23, a transfer from the holder reverts | `results[3]` |
@@ -50,7 +50,7 @@ Fork block 127,835,253 (2026-12-02 02:47:11 UTC). To reproduce, follow the secon
 | Suggested supply cap | 118,125.72 USDG (x = 5%, b = 1%, A = 10,000,000 USDG) | report `supplyCapUsdg` |
 | Maximum LLTV for a new market | 62.5% (L0 62.5%, x 5%) | report `maxLtvPct` |
 | Guarded market creation | A new 38.5% NVDA market on the fork is blocked by GuardedMarketCreator (AssumptionsViolated) | `guardDemo` |
-| Report hash | 0xee96dfc354d9e293624e5aeede2c4c789554d7329e1d6c63f6ee79b32dda147f (SHA-256, excluding `reportHash` and `registryTx`) | report `reportHash`; `tools/tests/test_reports.py` checks that regenerating the report gives the same hash |
+| Report hash | 0x611ef44fca573b937e6e205cb25bfdc94be55893e464fb9abbe68881efb560ae (SHA-256, excluding `reportHash` and `registryTx`) | report `reportHash`; `tools/tests/test_reports.py` checks that regenerating the report gives the same hash |
 
 Method for the supply cap and LLTV: [supply-cap-method.md](supply-cap-method.md).
 

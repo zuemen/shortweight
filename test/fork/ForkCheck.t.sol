@@ -104,6 +104,25 @@ contract ForkCheckTest is AssumptionChecks {
         vm.writeFile(string.concat("out-reports/", cfg.symbol, "-", vm.toString(block.number), ".raw.json"), json);
     }
 
+    /// An address can hold several roles; each address is tried once as a caller.
+    function _uniqueAddresses(address[] memory xs) internal pure returns (address[] memory out) {
+        out = new address[](xs.length);
+        uint256 n;
+        for (uint256 i; i < xs.length; ++i) {
+            bool seen;
+            for (uint256 j; j < n; ++j) {
+                if (out[j] == xs[i]) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) out[n++] = xs[i];
+        }
+        assembly {
+            mstore(out, n)
+        }
+    }
+
     function _runChecks()
         internal
         returns (string memory json, Result[6] memory rs, address burner, bytes4 burnSel)
@@ -113,7 +132,7 @@ contract ForkCheckTest is AssumptionChecks {
             token: cfg.token,
             holder: cfg.holder,
             codeSource: cfg.codeSource,
-            privileged: cfg.privileged,
+            privileged: _uniqueAddresses(cfg.privileged),
             amount: bal / 1000 == 0 ? 1 : bal / 1000
         });
         (rs[0], burner, burnSel) = checkA1(t);
