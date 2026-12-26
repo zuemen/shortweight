@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""個資掃描（competition-review A3）：找公開 repo 裡可能的自然人個資，只回報檔案、類型與筆數，不印出內容。
+"""個資掃描：找公開 repo 裡可能的自然人個資，只回報檔案、類型與筆數，不印出內容。
 
 用法：python scripts/pii_scan.py [資料夾，預設目前資料夾]
 有命中時結束碼 1（CI 會失敗），沒有命中結束碼 0。
