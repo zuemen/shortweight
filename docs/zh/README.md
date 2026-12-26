@@ -86,6 +86,6 @@ Robinhood Chain 上的 NVDA 股票代幣有 `burn(address,uint256)`。在分叉�
 
 ## 致謝與授權
 
-- 授權：見 [LICENSE.md](../../LICENSE.md)。
+- 授權：MIT，見 [LICENSE.md](../../LICENSE.md)。
 - 第三方：forge-std（MIT／Apache-2.0）、IBM Plex 字型（SIL OFL 1.1），見 [docs/third-party.md](../third-party.md)。
 - AI 工具使用：見 [docs/ai-use.md](../ai-use.md)。

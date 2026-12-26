@@ -131,6 +131,6 @@ Planned for the build period: public deployment with verified source on an Arbit
 
 ## Credits and license
 
-- License: see [LICENSE.md](LICENSE.md).
+- License: MIT, see [LICENSE.md](LICENSE.md).
 - Third-party components: forge-std (MIT / Apache-2.0) and IBM Plex fonts (SIL OFL 1.1). Details in [docs/third-party.md](docs/third-party.md).
 - AI tools: [docs/ai-use.md](docs/ai-use.md).
