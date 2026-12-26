@@ -1,0 +1,10 @@
+# Keep gitleaks' default rules. Only one exception: a bare 20-byte EVM address
+# (0x + 40 hex) is a public on-chain identifier, not a secret. Private keys and
+# hashes are 64 hex and are still reported.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public EVM contract/account addresses"
+regexTarget = "secret"
+regexes = ['''^0x[0-9a-fA-F]{40}$''']
