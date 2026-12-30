@@ -4,6 +4,10 @@ on: [push, pull_request]
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # On pull requests gitleaks-action lists the PR commits first, which needs pull-requests: read
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -12,6 +16,10 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Scan only, no PR comments, so read access is enough
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          # Use this job's own temp folder; the download file name is fixed and can clash on shared runners
+          TMPDIR: ${{ runner.temp }}
       - name: Personal-data scan
         run: python3 scripts/pii_scan.py .
       - name: Install Foundry
