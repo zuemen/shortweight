@@ -124,10 +124,9 @@
           <div class="v ${rep.positionsStuck ? "fail" : ""}">${rep.positionsStuck == null ? "Unknown" : num(rep.positionsStuck)} <small>/ ${rep.positionsTotal == null ? "?" : num(rep.positionsTotal)}</small></div>
           <div class="n">${rep.burnPct !== null ? `issuer burn of ${fmt(rep.burnPct)}% (scenario)` : "no burn function found"}</div>
           <div class="n" id="info-pos" hidden>${esc(srcOf("positions"))}</div></div>
-        <div><div class="k">Suggested supply cap</div>
-          <div class="v">${rep.supplyCapUsdg !== null ? `${fmt(rep.supplyCapUsdg, 0)} <small>USDG</small>` : `<small>Unknown</small>`}</div>
-          <div class="n">Max LLTV ${rep.maxLtvPct !== null ? `${fmt(rep.maxLtvPct)}%` : "Unknown"} for a new market</div>
-          <div class="n small">Example inputs: b = ${esc(rep.assumptionValues.b)}, A = ${fmt(rep.assumptionValues.aUsdg)} USDG</div></div>
+        <div><div class="k">Shortfall</div>
+          <div class="v ${rep.shortfall ? "fail" : ""}">${rep.shortfallUsdg != null ? `${fmt(rep.shortfallUsdg, 0)} <small>USDG</small>` : `<small>${rep.burnPct === null ? "Not applicable" : "Unknown"}</small>`}</div>
+          <div class="n">${rep.shortfall != null ? `${fmt(rep.shortfall)} ${sym} missing after a ${fmt(rep.burnPct)}% burn (scenario)` : rep.burnPct === null ? "no burn function found" : ""}</div></div>
       </div>
 
       <h2>Assumptions</h2>
@@ -152,7 +151,7 @@
 
       <h2>Recommendation</h2>
       <div class="recs">
-        <div class="rec"><div class="k label">Suggested supply cap</div>
+        <div class="rec"><div class="k label">Suggested supply cap (example inputs)</div>
           <div class="rv">${rep.supplyCapUsdg !== null ? `${fmt(rep.supplyCapUsdg)} USDG` : "Unknown"}</div>
           <div class="f">${rep.supplyCapUsdg !== null ? `${esc(rep.supplyCapFormula)}<br>Q_risk × P = ${fmt(Number(rep.supplyCapInputs.Q_riskTimesP) / 1e6)} USDG · B_aff = ${fmt(Number(rep.supplyCapInputs.B_aff) / 1e6)} USDG · S_aff = ${fmt(Number(rep.supplyCapInputs.S_aff) / 1e6)} USDG · k ≈ ${fmt(rep.supplyCapInputs.k, 4)} · b = ${esc(rep.assumptionValues.b)} · A = ${fmt(rep.assumptionValues.aUsdg)} USDG (user input)` : esc(rep.supplyCapReason)}</div>
           ${capBasisNote(rep)}</div>
@@ -177,21 +176,15 @@
       <p class="section-note mono">Report hash (SHA-256) ${esc(rep.reportHash)}</p>
 
       <div class="write">
-        <button class="btn btn-primary" id="writeBtn">Write to registry</button>
-        <p class="section-note" id="writeNote" hidden></p>
+        ${rep.registryTx
+          ? `<a class="btn btn-primary" href="#registry/${esc(rep.reportHash)}">View registry record</a>
+        <p class="section-note">Recorded on ${esc(rep.registryTx.network)} · registry ${short(rep.registryTx.registry)} · tx <span class="mono">${short(rep.registryTx.txHash)}</span></p>`
+          : `<p class="section-note">Not recorded in a registry yet.</p>`}
       </div>`;
 
     host.querySelectorAll("[data-copy]").forEach((b) =>
       b.addEventListener("click", () => navigator.clipboard?.writeText(b.dataset.copy).then(() => (b.textContent = "copied"), () => {})));
     host.querySelectorAll("[data-info]").forEach((b) => b.addEventListener("click", () => { const el = $(`#info-${b.dataset.info}`); el.hidden = !el.hidden; }));
-    $("#writeBtn").addEventListener("click", () => {
-      const note = $("#writeNote");
-      const tx = rep.registryTx;
-      note.hidden = false;
-      note.innerHTML = tx
-        ? `Already recorded on ${esc(tx.network)} · registry ${short(tx.registry)} · tx <span class="mono">${short(tx.txHash)}</span> · <a href="#registry/${esc(rep.reportHash)}">open in Registry</a>`
-        : "Not recorded yet.";
-    });
     renderReplay(rep, rep.replay);
   }
 
@@ -324,6 +317,12 @@
   }
 
   // ---------------------------------------------------------------- registry
+  // The export stores isFresh as it was when the check was recorded. Time has passed since, so apply the
+  // registry's own rule again on every render: fresh only while now - recordedAt <= maxAge.
+  function freshNow(r, maxAgeSeconds, nowMs = Date.now()) {
+    const age = (nowMs - Date.parse(r.recordedAtUtc)) / 1000;
+    return r.isFresh === true && age >= 0 && age <= Number(maxAgeSeconds);
+  }
   async function renderRegistry(focusHash) {
     const host = $("#registryBody");
     let reg;
@@ -343,7 +342,7 @@
             <td class="mono">${num(r.forkBlock)}</td><td class="mono ${ch("violated")}">${num(r.violated)} / ${num(r.assumptionsTotal)}</td>
             <td class="mono ${ch("positionsStuck")}">${num(r.positionsStuck)} / ${r.positionsTotal == null ? "?" : num(r.positionsTotal)}</td>
             <td class="mono hide-sm">${short(r.reportHash)}</td><td class="mono hide-sm">${short(r.txHash)}</td>
-            <td>${r.isFresh ? "Fresh" : `<span class="fresh-no">Re-check needed</span>`}</td></tr>
+            <td>${freshNow(r, reg.maxAgeSeconds) ? "Fresh" : `<span class="fresh-no">Re-check needed</span>`}</td></tr>
             <tr class="detail" data-d="${Number(i)}" ${focusHash === r.reportHash ? "" : "hidden"}><td colspan="8">
               Supply cap ${r.supplyCapUsdg !== null ? `${fmt(r.supplyCapUsdg)} USDG` : "Unknown"} · Max LLTV ${r.maxLtvPct !== null ? `${fmt(r.maxLtvPct)}%` : "Unknown"}
               · role-holder hash <span class="mono">${short(r.roleHoldersHash)}</span> · <a href="#report/${esc(stem(r.report))}">open report</a>

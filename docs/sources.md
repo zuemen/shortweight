@@ -2,6 +2,13 @@
 
 Run all commands from the repository root. Public node: `https://rpc.mainnet.chain.robinhood.com` (Robinhood Chain, chain ID 4663). Numbers change with the block; every figure here is pinned to the block shown.
 
+## 0. Background facts in the README
+
+| Figure | Value | Source |
+|---|---|---|
+| USR minted without authorization | 80 million = 50 million (22 March 2026, 02:21 UTC) + 30 million (03:41 UTC), each against a 100,000 USDC deposit | Deloitte Tohmatsu LLC, "Cybersecurity Issues and Countermeasures in Crypto-Asset-Related Businesses", 30 June 2026, case study (7), p. 49, which cites Resolv's own postmortem: https://www.fsa.go.jp/policy/bgin/ResearchPaper_dtc_20260630_en.pdf |
+| Issuer may reduce holdings | "may include proportionately reducing the number of Products held by such Investors" | Base prospectus supplement, 9 November 2026, p. 1: https://cdn.robinhood.com/assets/robinhood/legal/rhj_base_prospectus_supplement_09_november_2026.pdf |
+
 ## 1. Why the repo ships a state cache
 
 | Figure | Value | Measured | How to reproduce |
@@ -73,7 +80,7 @@ To reproduce: `cp snapshots/rpc-cache/4663/127838612 ~/.foundry/cache/rpc/4663/`
 
 | Figure | Value | How to reproduce |
 |---|---|---|
-| Foundry tests | 45 passed, 0 failed, 1 skipped (the fork check without `SW_CONFIG`); measured at commit 14e6eb7 | `forge test` |
+| Foundry tests | 45 passed, 0 failed, 1 skipped (the fork check without `SW_CONFIG`); measured at commit 0569cc8 | `forge test` |
 | Registry unit tests | 23, including 1 fuzz test with 256 runs | `forge test --match-contract ShortweightRegistryTest` |
 | GuardedMarketCreator unit tests | 17 | `forge test --match-contract GuardedMarketCreatorTest` |
 | Invariants | 3, each 128 runs × depth 32, 4,096 calls, 0 reverts | `forge test --match-contract Invariant` |
@@ -83,4 +90,4 @@ To reproduce: `cp snapshots/rpc-cache/4663/127838612 ~/.foundry/cache/rpc/4663/`
 | Python tests | 32 unittest cases: 15 for the supply-cap method (`test_f3.py`), 17 for report reproducibility (`test_reports.py`) | `python -I -m unittest discover -s tools/tests -p "test_*.py"` |
 | Supply-cap worked example in the tests | 114,122.6 USDG (k = 0.87625) | `test_doc_example` |
 | Page width | At 320, 375, 414 and 768 px, `scrollWidth` equals the viewport (no horizontal scroll); 0 console errors in the main flow | Playwright |
-| Local registry | ShortweightRegistry on anvil (chain 31337) at `0x5FbD…0aa3`, recorded 2026-12-08: NVDA in tx `0xa4ca…48c9` (block 3), WETH in tx `0xed48…51df` (block 4); `isFresh` true for both | `python -I tools/record_local.py` (starts and stops its own anvil); output in `web/registry.json` and each report's `registryTx` |
+| Local registry | ShortweightRegistry on anvil (chain 31337) at `0x5FbD…0aa3`, recorded 2026-12-08: NVDA in tx `0xa4ca…48c9` (block 3), WETH in tx `0xed48…51df` (block 4); `isFresh` true for both when recorded; the page applies the 7-day window again on every load, so an old record shows "Re-check needed" | `python -I tools/record_local.py` (starts and stops its own anvil); output in `web/registry.json` and each report's `registryTx` |

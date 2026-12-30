@@ -6,7 +6,11 @@ Built for the Arbitrum Open House São Paulo Online Buildathon. Chinese version:
 
 ## The problem
 
-Morpho Blue's interface file states what a collateral token must do:
+On 22 March 2026 an attacker who had obtained signing privileges for Resolv's mint process made two deposits of 100,000 USDC and minted 80 million USR ([Deloitte Tohmatsu research paper on the website of Japan's Financial Services Agency, case study 7, p. 49](https://www.fsa.go.jp/policy/bgin/ResearchPaper_dtc_20260630_en.pdf)). That was an unauthorized mint, not a burn, and Shortweight would not have stopped it. It shows the wider point: a token's supply can change from the issuer's side, outside anything a price feed or a liquidity check looks at.
+
+Tokenized stocks have an issuer side too, and there the control is by design. Robinhood's prospectus supplement of 9 November 2026 lets the issuer pass on costs in ways that "may include proportionately reducing the number of Products held by such Investors" ([supplement, p. 1](https://cdn.robinhood.com/assets/robinhood/legal/rhj_base_prospectus_supplement_09_november_2026.pdf)). We have not seen it applied.
+
+Lending protocols assume this does not happen. Morpho Blue's interface file states what a collateral token must do:
 
 > The token balance of Morpho should only decrease on `transfer` and `transferFrom`. In particular, tokens with burn functions are not supported.
 >
@@ -62,7 +66,7 @@ NVDA report hash (SHA-256 of the report JSON): `0x59234616e98f8b98991c3ad7890e7a
 - **Stock tokens have issuer controls that ordinary ERC-20 tokens do not.** Each stock token exposes `uiMultiplier()` and an oracle pause flag ([stock tokens](https://docs.robinhood.com/chain/stock-tokens), [oracles and price feeds](https://docs.robinhood.com/chain/oracles-and-price-feeds)). A5 shows a role holder lowering the multiplier on the fork; A6 shows the oracle pause flag being switched on. Role holders are read from each token's `ACCESS_CONTROLLED_REGISTRY` ([tools/make_config.py](tools/make_config.py)).
 - **Morpho Blue already lists these tokens on Robinhood Chain.** NVDA alone is collateral in 20 Morpho markets on chain 4663. The checks read positions, LLTVs and oracle prices from the live Morpho deployment at the fork block.
 - **USDG.** Paxos issues USDG on Arbitrum One and Robinhood Chain ([Global Dollar](https://globaldollar.com/global-dollar)). The affected NVDA markets lend USDG, so supply caps and exposures are priced in USDG ([tools/build_report.py](tools/build_report.py)), and the registry stores `supplyCapUsdg` on-chain.
-- **Deployment target: to be confirmed.** The contracts are plain Solidity and run on any Arbitrum chain. Candidates are Robinhood Chain testnet and Arbitrum Sepolia; both have an official USDG deployment ([Paxos USDG testnet addresses](https://docs.paxos.com/guides/stablecoin/usdg/testnet)).
+- **Deployment targets: Arbitrum Sepolia and Robinhood Chain testnet.** Not deployed yet; planned for the build period. The contracts are plain Solidity and run on any Arbitrum chain. Both testnets have an official USDG deployment ([Paxos USDG testnet addresses](https://docs.paxos.com/guides/stablecoin/usdg/testnet)).
 
 ## How to reproduce
 
@@ -102,7 +106,7 @@ On Windows, solc fails when the project path contains non-ASCII characters (`os 
 | Registry invariants | 3, each 128 runs × depth 32, 0 reverts |
 | Slither 0.11.6 | 0 high, 0 medium, 3 low |
 
-Raw output: [docs/quality.md](docs/quality.md) (re-measured at commit 14e6eb7).
+Raw output: [docs/quality.md](docs/quality.md) (re-measured at commit 0569cc8).
 
 ## Roadmap
 
@@ -127,7 +131,7 @@ The terms allow existing work that is extended during the buildathon. The reposi
 
 Existing before the buildathon: the assumption checks, the withdrawal replay, the supply-cap method, both contracts, and the report page. Fork research done before the repository existed is not included here.
 
-Planned for the build period: public deployment with verified source on an Arbitrum chain, a guarded market demo that references the official testnet USDG, L2 block numbers from ArbSys in the registry, and a comparison of each stock token's Chainlink feed with the Morpho market oracle.
+Planned for the build period: public deployment with verified source on Arbitrum Sepolia and Robinhood Chain testnet, a guarded market demo that references the official testnet USDG, L2 block numbers from ArbSys in the registry, and a comparison of each stock token's Chainlink feed with the Morpho market oracle.
 
 ## Credits and license
 
