@@ -1,12 +1,16 @@
 # 短秤 Shortweight
 
-> 以英文版 README.md 為準；本檔只同步有變的數字與雜湊，同步到 commit b785bcd。
+> 以英文版 README.md 為準；本檔只同步有變的數字與雜湊，同步到 commit 5d0c36f。
 
 上架前，拿借貸協議自己寫的代幣假設，在分叉上逐條驗這檔代幣。
 
 英文版（主要版本）：[README.md](../../README.md)。
 
 ## 問題
+
+2026-03-22，攻擊者取得 Resolv 鑄幣流程的簽署權限，用兩筆各 100,000 USDC 的存款鑄出 8,000 萬枚 USR（[日本金融廳網站上的 Deloitte Tohmatsu 研究，案例 7，第 49 頁](https://www.fsa.go.jp/policy/bgin/ResearchPaper_dtc_20260630_en.pdf)）。那是未授權的鑄幣，不是銷毀，短秤也擋不下那次事件；它說明的是：代幣的供給可以從發行方那一側改變，而價格與流動性檢查看不到。
+
+股票代幣也有發行方這一側，而且是設計好的權限。Robinhood 2026-11-09 的公開說明書補充寫明，轉嫁費用的方式「may include proportionately reducing the number of Products held by such Investors」（[第 1 頁](https://cdn.robinhood.com/assets/robinhood/legal/rhj_base_prospectus_supplement_09_november_2026.pdf)）。我們還沒看到實際使用。
 
 Morpho Blue 的介面檔寫明擔保品代幣要符合的條件：
 
@@ -48,7 +52,7 @@ Robinhood Chain 上的 NVDA 股票代幣有 `burn(address,uint256)`。在分叉�
 - 股票代幣有一般 ERC-20 沒有的發行人權限：`uiMultiplier()` 與報價暫停旗標（[stock tokens](https://docs.robinhood.com/chain/stock-tokens)、[oracles and price feeds](https://docs.robinhood.com/chain/oracles-and-price-feeds)）。A5、A6 在分叉上示範這兩項；權限名單從代幣的 `ACCESS_CONTROLLED_REGISTRY` 讀。
 - Morpho Blue 已在 Robinhood Chain 上架這些代幣：光 NVDA 就是 20 個市場的擔保品。
 - USDG：Paxos 在 Arbitrum One 與 Robinhood Chain 發行 USDG（[Global Dollar](https://globaldollar.com/global-dollar)）。受影響的 NVDA 市場借出 USDG，所以上限與曝險都以 USDG 計，登錄合約也存 `supplyCapUsdg`。
-- 部署鏈：尚待確認。合約是一般 Solidity，可部署在任何 Arbitrum chain；候選是 Robinhood Chain 測試網與 Arbitrum Sepolia，兩條都有官方 USDG。
+- 部署鏈：Arbitrum Sepolia 與 Robinhood Chain 測試網，兩條都部署；目前還沒部署，排在建置期。合約是一般 Solidity，兩條測試網都有官方 USDG。
 
 ## 如何重跑
 
@@ -64,7 +68,7 @@ Robinhood Chain 上的 NVDA 股票代幣有 `burn(address,uint256)`。在分叉�
 | 登錄合約 invariant | 3 條，各 128 runs × depth 32，0 revert |
 | Slither 0.11.6 | High 0、Medium 0、Low 3 |
 
-原始輸出見 [docs/quality.md](../quality.md)（重新量測於 commit 14e6eb7）。
+原始輸出見 [docs/quality.md](../quality.md)（重新量測於 commit 0569cc8）。
 
 ## 發展藍圖
 

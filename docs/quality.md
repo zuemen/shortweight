@@ -1,8 +1,8 @@
 # Quality checks
 
-## Re-measured at commit 14e6eb7
+## Re-measured at commit 0569cc8
 
-Measured on 2026-12-08 at commit 14e6eb7 with forge 1.7.1, slither 0.11.6 and solc 0.8.28. The commit that adds this section changes documentation only. The fork check skips without `SW_CONFIG`, so no node was used.
+Measured on 2026-12-08 at commit 0569cc8 with forge 1.7.1, slither 0.11.6 and solc 0.8.28. The commit that adds this section changes documentation only. The fork check skips without `SW_CONFIG`, so no node was used.
 
 | Check | Result |
 |---|---|
@@ -67,9 +67,9 @@ INFO:Slither:. analyzed (3 contracts with 76 detectors), 3 result(s) found
 
 Everything below is the earlier measurement, kept as it was.
 
-## Earlier measurement (commit d129875)
+## Earlier measurement (commit c259e8f)
 
-Measured at commit d129875 with forge 1.7.1, slither 0.11.6 and solc 0.8.28. The fork check `test_fork_check` skips when `SW_CONFIG` is not set, so no node was used.
+Measured at commit c259e8f with forge 1.7.1, slither 0.11.6 and solc 0.8.28. The fork check `test_fork_check` skips when `SW_CONFIG` is not set, so no node was used.
 
 ## Summary
 
