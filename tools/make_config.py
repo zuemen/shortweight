@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Write a token's check config, config/<SYMBOL>.json (read-only; sends no transactions).
 
-It does four things:
-1. Morpho GraphQL API: markets that take this token as collateral, and positions with collateral (market id + borrower).
-2. Read-only eth_getLogs on the public node: RoleGranted/RoleRevoked on the token's access registry, to get each role's current holders.
+Everything is read from the chain; no indexer or API is used. It does four things:
+1. CreateMarket and SupplyCollateral events on Morpho Blue: markets that take this token as collateral, markets that lend it,
+   and every position that still holds collateral (market id + borrower, re-read with position() at the head block).
+2. RoleGranted/RoleRevoked events on the token's access registry, to get each role's current holders.
 3. Beacon / EIP-1967 slots to find the implementation contract (used to scan function selectors).
 4. EnableLltv events on Morpho Blue to list candidate LLTVs (confirmed on the fork with isLltvEnabled).
 
@@ -17,12 +18,12 @@ import re
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 RPC = "https://rpc.mainnet.chain.robinhood.com"  # Robinhood Chain public node (chain ID 4663)
-API = "https://api.morpho.org/graphql"
 MORPHO = "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010"  # Morpho Blue (on-chain fact list C-18)
 # Large USDG holder used to repay borrowers on the local fork (found during research on 2026-11-11; only impersonated
 # on the local fork; the test falls back to deal() if its balance is too low)
@@ -31,7 +32,10 @@ ROLE_NAMES = [
     "DEFAULT_ADMIN_ROLE", "BURNER_ROLE", "ADMIN_BURNER_ROLE", "PAUSER_ROLE", "UNPAUSER_ROLE", "MINTER_ROLE",
     "MULTIPLIER_UPDATER_ROLE", "ORACLE_PAUSER_ROLE", "UPGRADER_ROLE", "FREEZER_ROLE", "BLACKLISTER_ROLE",
 ]
-LOG_CHUNK = 10_000_000
+CREATE_MARKET = "CreateMarket(bytes32,(address,address,address,address,uint256))"
+SUPPLY_COLLATERAL = "SupplyCollateral(bytes32,address,address,uint256)"
+LOG_CHUNK = 10_000_000  # widest range the public node accepts, and only with one value per topic position
+CALL_BATCH = 50
 SYMBOL_RE = re.compile(r"^[A-Za-z0-9._-]{1,16}$")
 
 
@@ -50,56 +54,100 @@ def try_call(to: str, sig: str, rpc: str) -> str | None:
         return None
 
 
-def graphql(query: str) -> dict:
-    req = urllib.request.Request(API, data=json.dumps({"query": query}).encode(), headers={
-        "content-type": "application/json", "user-agent": "shortweight-config/0.1"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        body = json.load(r)
-    if "errors" in body:
-        raise RuntimeError(body["errors"])
-    return body["data"]
-
-
-def rpc_call(method: str, params: list, rpc: str):
-    wait = 2
+def rpc_post(payload, rpc: str):
+    """POST one JSON-RPC request or a batch; wait and retry when the node says 429 (as an HTTP status or an error code)."""
+    wait = 1
     for _ in range(8):
-        req = urllib.request.Request(rpc, data=json.dumps(
-            {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode(),
-            headers={"content-type": "application/json", "user-agent": "shortweight-config/0.1"})
-        with urllib.request.urlopen(req, timeout=40) as r:
-            body = json.load(r)
-        if "error" in body and body["error"].get("code") == 429:
+        req = urllib.request.Request(rpc, data=json.dumps(payload).encode(), headers={
+            "content-type": "application/json", "user-agent": "shortweight-config/0.2"})
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                body = json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+            body = None
+        replies = body if isinstance(body, list) else [body]
+        if body is None or any((x.get("error") or {}).get("code") == 429 for x in replies):
             time.sleep(wait)
             wait *= 2
             continue
-        if "error" in body:
-            raise RuntimeError(body["error"])
-        return body["result"]
+        return body
     raise RuntimeError("rate limited")
 
 
-def logs_adaptive(address: str, topic: str, start: int, end: int, rpc: str) -> list:
-    """Read logs; if the node times out, split the range in half and retry (Morpho emits many events, so wide ranges time out)."""
+def rpc_call(method: str, params: list, rpc: str):
+    body = rpc_post({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, rpc)
+    if "error" in body:
+        raise RuntimeError(body["error"])
+    return body["result"]
+
+
+def logs_adaptive(address: str, topics: list[str], start: int, end: int, rpc: str) -> list:
+    """Read logs in chunks the node accepts; if a chunk times out, split it in half and retry."""
+    if end - start >= LOG_CHUNK:
+        out = []
+        for a in range(start, end + 1, LOG_CHUNK):
+            out += logs_adaptive(address, topics, a, min(a + LOG_CHUNK - 1, end), rpc)
+        return out
     try:
         return rpc_call("eth_getLogs", [{"address": address, "fromBlock": hex(start), "toBlock": hex(end),
-                                         "topics": [topic]}], rpc)
+                                         "topics": topics}], rpc)
     except (TimeoutError, OSError, RuntimeError):
         if end - start < 50_000:
             raise
         mid = (start + end) // 2
-        return logs_adaptive(address, topic, start, mid, rpc) + logs_adaptive(address, topic, mid + 1, end, rpc)
+        return logs_adaptive(address, topics, start, mid, rpc) + logs_adaptive(address, topics, mid + 1, end, rpc)
+
+
+def word(data: str, i: int) -> str:
+    """The i-th 32-byte word of ABI-encoded data, without 0x."""
+    return data[2 + 64 * i:2 + 64 * (i + 1)]
+
+
+def split_markets(events: list, token: str) -> tuple[list[tuple[str, int, str]], list[str]]:
+    """From CreateMarket events: markets with this token as collateral as (id, creation block, loan token),
+    and the ids of the markets that lend this token. Event order is kept."""
+    want = token.lower()
+    collateral, lending = [], []
+    for e in events:
+        loan, coll = "0x" + word(e["data"], 0)[-40:], "0x" + word(e["data"], 1)[-40:]
+        if coll == want:
+            collateral.append((e["topics"][1], int(e["blockNumber"], 16), loan))
+        if loan == want:
+            lending.append(e["topics"][1])
+    return collateral, lending
+
+
+def open_positions(markets: list[tuple[str, int, str]], head: int, rpc: str) -> list[tuple[str, str]]:
+    """Every (market id, borrower) that ever supplied collateral and still has some at the head block."""
+    topic = cast("keccak", SUPPLY_COLLATERAL)
+    pairs: dict[tuple[str, str], None] = {}
+    for market_id, created, _ in markets:  # one market per query: the node refuses a list of ids over a wide range
+        for e in logs_adaptive(MORPHO, [topic, market_id], created, head, rpc):
+            pairs[(market_id, "0x" + e["topics"][3][-40:])] = None
+    todo = list(pairs)
+    selector = cast("sig", "position(bytes32,address)")
+    held = []
+    for i in range(0, len(todo), CALL_BATCH):
+        part = todo[i:i + CALL_BATCH]
+        replies = rpc_post([{"jsonrpc": "2.0", "id": n, "method": "eth_call", "params": [
+            {"to": MORPHO, "data": selector + m[2:] + u[2:].rjust(64, "0")}, hex(head)]}
+            for n, (m, u) in enumerate(part)], rpc)
+        for r in replies:
+            if "error" in r:
+                raise RuntimeError(r["error"])
+            if int(word(r["result"], 2), 16) > 0:
+                held.append((i + r["id"], part[r["id"]]))
+    return [pair for _, pair in sorted(held)]
 
 
 def role_holders(registry: str, head: int, rpc: str) -> dict[str, list[str]]:
     """Apply RoleGranted/RoleRevoked in event order and return {role hash: [current holders]}."""
     granted = cast("keccak", "RoleGranted(bytes32,address,address)")
     revoked = cast("keccak", "RoleRevoked(bytes32,address,address)")
-    events = []
-    for start in range(0, head + 1, LOG_CHUNK):
-        end = min(start + LOG_CHUNK - 1, head)
-        for topic in (granted, revoked):  # one topic per query, so the public node accepts a wide block range
-            events += rpc_call("eth_getLogs", [{"address": registry, "fromBlock": hex(start), "toBlock": hex(end),
-                                                "topics": [topic]}], rpc)
+    # one topic per query, so the public node accepts a wide block range
+    events = logs_adaptive(registry, [granted], 0, head, rpc) + logs_adaptive(registry, [revoked], 0, head, rpc)
     events.sort(key=lambda x: (int(x["blockNumber"], 16), int(x["logIndex"], 16)))
     holders: dict[str, set[str]] = {}
     for e in events:
@@ -123,25 +171,15 @@ def main() -> int:
         ap.error(f"symbol {a.symbol!r} must match {SYMBOL_RE.pattern} (it is used as a file name)")
     token = cast("to-check-sum-address", a.token)
 
-    # 1. Morpho API: markets and positions
-    mk = graphql('{ markets(first: 200, where: {chainId_in: [4663], collateralAssetAddress_in: ["%s"]}) '
-                 '{ items { marketId lltv loanAsset { address symbol } } } }' % token)["markets"]["items"]
-    ids = [m["marketId"] for m in mk]
-    positions = []
-    if ids:
-        skip = 0
-        while True:
-            items = graphql('{ marketPositions(first: 1000, skip: %d, where: {chainId_in: [4663], marketUniqueKey_in: %s, '
-                            'collateral_gte: "1"}) { items { market { marketId } user { address } } } }'
-                            % (skip, json.dumps(ids)))["marketPositions"]["items"]
-            positions += items
-            if len(items) < 1000:
-                break
-            skip += 1000
-    loan_tokens = sorted({m["loanAsset"]["address"] for m in mk})
+    # 1. Markets and positions, from Morpho's own events
+    head = int(rpc_call("eth_blockNumber", [], a.rpc), 16)
+    created = logs_adaptive(MORPHO, [cast("keccak", CREATE_MARKET)], 0, head, a.rpc)
+    markets, lending_ids = split_markets(created, token)
+    ids = [m[0] for m in markets]
+    positions = open_positions(markets, head, a.rpc)
+    loan_tokens = sorted({cast("to-check-sum-address", m[2]) for m in markets})
 
     # 2. Roles
-    head = int(rpc_call("eth_blockNumber", [], a.rpc), 16)
     registry = try_call(token, "ACCESS_CONTROLLED_REGISTRY()(address)", a.rpc)
     names = {cast("keccak", n): n for n in ROLE_NAMES}
     names["0x" + "00" * 32] = "DEFAULT_ADMIN_ROLE(0x00)"
@@ -167,7 +205,7 @@ def main() -> int:
 
     # 4. LLTVs enabled on Morpho: list candidates from EnableLltv(uint256) events (each is confirmed on the fork with isLltvEnabled)
     topic = cast("keccak", "EnableLltv(uint256)")
-    lltvs = {int(e["data"], 16) for e in logs_adaptive(MORPHO, topic, 0, head, a.rpc)}
+    lltvs = {int(e["data"], 16) for e in logs_adaptive(MORPHO, [topic], 0, head, a.rpc)}
 
     cfg = {
         "symbol": a.symbol,
@@ -180,23 +218,25 @@ def main() -> int:
         "privilegedRoles": priv_roles,
         "privilegedRoleHashes": priv_role_hashes,
         "marketIds": ids,
-        "positionMarkets": [p["market"]["marketId"] for p in positions],
-        "positionUsers": [cast("to-check-sum-address", p["user"]["address"]) for p in positions],
+        "lendingMarketIds": lending_ids,
+        "positionMarkets": [m for m, _ in positions],
+        "positionUsers": [cast("to-check-sum-address", u) for _, u in positions],
         "loanTokens": loan_tokens,
         "lltvCandidates": [str(x) for x in sorted(lltvs)],
         "usdgWhale": cast("to-check-sum-address", USDG_WHALE),
         "queriedAtUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "queriedAtBlock": head,
         "sources": {
-            "markets": "Morpho GraphQL API markets(chainId 4663, collateralAssetAddress)",
-            "positions": "Morpho GraphQL API marketPositions(collateral >= 1)",
+            "markets": "eth_getLogs CreateMarket on Morpho Blue, blocks 0..queriedAtBlock",
+            "positions": "eth_getLogs SupplyCollateral on Morpho Blue, then position() at queriedAtBlock",
             "lltv": "eth_getLogs EnableLltv(uint256) on Morpho Blue, blocks 0..queriedAtBlock",
             "roles": "eth_getLogs RoleGranted/RoleRevoked on the token's ACCESS_CONTROLLED_REGISTRY, blocks 0..queriedAtBlock",
         },
     }
     out = Path(a.out or f"config/{a.symbol}.json")
     out.write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
-    print(f"{out}: markets {len(ids)}, positions {len(positions)}, privileged {len(priv)}, impl {impl}, block {head}")
+    print(f"{out}: markets {len(ids)} (lending {len(lending_ids)}), positions {len(positions)}, privileged {len(priv)}, "
+          f"impl {impl}, block {head}")
     return 0
 
 

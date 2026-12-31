@@ -6,6 +6,6 @@
  "bNote": "tolerable bad debt as a share of lender total assets A",
  "aUsdg": "10000000",
  "aNote": "lender total assets in USDG (user input)",
- "qBasis": "stuck_ledger",
- "qBasisNote": "Q_risk = ledger collateral of positions that cannot withdraw (conservative); alternative is the ledger-minus-balance gap"
+ "qBasis": "ledger_gap",
+ "qBasisNote": "Q_risk = tokens missing after the burn; Morpho pays partial withdrawals, so the loss is the gap, not the whole position. Alternative: stuck_ledger counts the whole position that cannot withdraw in full"
 }

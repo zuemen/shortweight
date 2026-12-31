@@ -67,13 +67,16 @@ ASSUMPTIONS = {
 LIMITATIONS = [
     "Local fork simulation: the burn is executed on an in-memory fork by impersonating a role holder; no mainnet transaction was sent.",
     "Burn-style functions are probed by known names (burn, adminBurn, burnFrom) and a 30-day time jump; a function with another name could be missed.",
-    "Positions come from the Morpho API list and are re-read on-chain at the fork block; positions missing from the API list are not replayed.",
+    "Positions come from Morpho's SupplyCollateral events and are re-read on-chain at the fork block; positions opened between the event query and the fork block are not replayed.",
+    "The replay withdraws collateral positions only. People who supplied the token to lend are owed from the same balance: they count in the shortfall, not in the positions.",
     "Supply cap assumes the current deposit and position mix scales linearly (docs/supply-cap-method.md).",
     "x, b and A are inputs; change them in config/assumptions.json.",
     "Upgradeable tokens (proxy or beacon) can change code later; this check covers the code at the fork block only.",
     "Prices use the market oracle in USDG; 1 USDG is treated as 1 USD for the USD figure.",
     "Withdrawals are replayed smallest position first; a different order changes which positions are stuck, not the shortfall.",
 ]
+# Added to a report whose raw file was written before the fork check read the lending side (2026-12-31)
+NO_LENDING_SIDE = ("This fork run did not read tokens supplied to lend, so the shortfall is a lower bound.")
 
 Q_BASES = ("stuck_ledger", "ledger_gap")
 NO_BURN = "no balance-reducing function found, so the burn scenario does not apply"
@@ -88,11 +91,24 @@ def bps_label(bps: int | Fraction) -> str:
     return f"{float(Fraction(bps) / 100):.4f}".rstrip("0").rstrip(".")
 
 
-def shortfall_raw(rp: dict) -> int:
-    """Tokens Morpho owes but no longer holds after the burn: max(0, ledger - balanceAfterBurn), smallest unit.
+def shortfall_raw(rp: dict, lending: int = 0) -> int:
+    """Tokens Morpho owes but no longer holds after the burn, smallest unit:
+    max(0, collateral ledger + supplied-to-lend and not borrowed - balanceAfterBurn).
 
     It does not depend on the withdrawal order."""
-    return max(0, int(rp["ledger"]) - int(rp["balanceAfterBurn"]))
+    return max(0, int(rp["ledger"]) + lending - int(rp["balanceAfterBurn"]))
+
+
+def short_if_largest_first(rp: dict) -> int:
+    """Positions that get less than they are owed when the largest withdraw first.
+
+    Morpho pays partial withdrawals, so once the balance runs out everyone after that point is short."""
+    left, short = int(rp["balanceAfterBurn"]), 0
+    for c in sorted((int(p["collateral"]) for p in rp["positions"]), reverse=True):
+        if c > left:
+            short += 1
+        left = max(0, left - c)
+    return short
 
 
 def canonical(obj) -> bytes:
@@ -126,6 +142,7 @@ def build(raw: dict, asm: dict, cfg: dict) -> dict:
     violated = sum(1 for r in results if r["status"] == "FAIL")
 
     replays = raw.get("replays", [])
+    lending = int(raw["lendingOwed"]) if "lendingOwed" in raw else None
     main = None
     if replays:
         x_bps = x * 10_000
@@ -174,7 +191,7 @@ def build(raw: dict, asm: dict, cfg: dict) -> dict:
     def cap_for(basis: str) -> Out:
         q_risk = None
         if main:
-            q_risk = int(main["stuckAmount"]) if basis == "stuck_ledger" else shortfall_raw(main)
+            q_risk = int(main["stuckAmount"]) if basis == "stuck_ledger" else shortfall_raw(main, lending or 0)
         out = supply_cap(q_risk, price, b_aff, s_aff, a_total, b)
         if not replays:
             return Out(None, reason=NO_BURN)
@@ -219,8 +236,9 @@ def build(raw: dict, asm: dict, cfg: dict) -> dict:
             "balanceAfterBurn": round(tokens(int(rp["balanceAfterBurn"])), 6),
             "balanceLeft": round(tokens(int(rp["balanceLeft"])), 6),
             "largestStuck": round(tokens(int(rp["largestStuck"])), 6),
-            "shortfall": round(tokens(shortfall_raw(rp)), 6),
-            "shortfallUsdg": usdg(shortfall_raw(rp)),
+            "shortfall": round(tokens(shortfall_raw(rp, lending or 0)), 6),
+            "shortfallUsdg": usdg(shortfall_raw(rp, lending or 0)),
+            "positionsShortLargestFirst": short_if_largest_first(rp),
             "positions": [
                 {"collateral": round(tokens(int(p["collateral"])), 6), "borrowed": p["borrowed"], "withdrawn": p["withdrawn"]}
                 for p in rp["positions"]
@@ -239,6 +257,7 @@ def build(raw: dict, asm: dict, cfg: dict) -> dict:
         "holder": raw["holder"],
         "holderLabel": "Morpho Blue",
         "holderBalance": round(tokens(holder_bal), 6),
+        "lendingOwed": round(tokens(lending), 6) if lending is not None else None,
         "assumptionsVersion": 1,
         "assumptionsTotal": len(results),
         "violated": violated,
@@ -254,8 +273,8 @@ def build(raw: dict, asm: dict, cfg: dict) -> dict:
         "stuckAmount": round(tokens(int(main["stuckAmount"])), 6) if main else 0,
         "replay": rp_out(main) if main else None,
         "replays": [rp_out(rp) for rp in replays],
-        "shortfall": round(tokens(shortfall_raw(main)), 6) if main else None,
-        "shortfallUsdg": usdg(shortfall_raw(main)) if main else None,
+        "shortfall": round(tokens(shortfall_raw(main, lending or 0)), 6) if main else None,
+        "shortfallUsdg": usdg(shortfall_raw(main, lending or 0)) if main else None,
         "collateralUsd": collateral_usd,
         "supplyCapUsdg": round(cap.value / 10**6, 2) if cap.value is not None else None,
         "supplyCapReason": cap.reason,
@@ -274,7 +293,7 @@ def build(raw: dict, asm: dict, cfg: dict) -> dict:
         "affectedMarketsOtherLoan": [m["id"] for m in other_markets],
         "assumptionValues": asm,
         "guardDemo": raw.get("guardDemo"),
-        "limitations": LIMITATIONS,
+        "limitations": LIMITATIONS + ([NO_LENDING_SIDE] if lending is None else []),
         "sources": [
             {"field": "results, replays, holderBalance, roles", "source": f"local fork of Robinhood Chain (4663), {src_fork}", "date": ts},
             {"field": "positions list", "source": cfg.get("sources", {}).get("positions", ""), "date": cfg.get("queriedAtUtc")},

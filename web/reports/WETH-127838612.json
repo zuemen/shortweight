@@ -9,6 +9,7 @@
  "holder": "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010",
  "holderLabel": "Morpho Blue",
  "holderBalance": 225.135835,
+ "lendingOwed": null,
  "assumptionsVersion": 1,
  "assumptionsTotal": 6,
  "violated": 0,
@@ -93,7 +94,7 @@
  "supplyCapReason": "no balance-reducing function found, so the burn scenario does not apply",
  "supplyCapFormula": "",
  "supplyCapInputs": {},
- "supplyCapQBasis": "stuck_ledger",
+ "supplyCapQBasis": "ledger_gap",
  "supplyCapBoundBy": null,
  "supplyCapByBasis": {
   "stuck_ledger": {
@@ -137,8 +138,8 @@
   "bNote": "tolerable bad debt as a share of lender total assets A",
   "aUsdg": "10000000",
   "aNote": "lender total assets in USDG (user input)",
-  "qBasis": "stuck_ledger",
-  "qBasisNote": "Q_risk = ledger collateral of positions that cannot withdraw (conservative); alternative is the ledger-minus-balance gap"
+  "qBasis": "ledger_gap",
+  "qBasisNote": "Q_risk = tokens missing after the burn; Morpho pays partial withdrawals, so the loss is the gap, not the whole position. Alternative: stuck_ledger counts the whole position that cannot withdraw in full"
  },
  "guardDemo": {
   "lltvTried": "385000000000000000",
@@ -148,12 +149,14 @@
  "limitations": [
   "Local fork simulation: the burn is executed on an in-memory fork by impersonating a role holder; no mainnet transaction was sent.",
   "Burn-style functions are probed by known names (burn, adminBurn, burnFrom) and a 30-day time jump; a function with another name could be missed.",
-  "Positions come from the Morpho API list and are re-read on-chain at the fork block; positions missing from the API list are not replayed.",
+  "Positions come from Morpho's SupplyCollateral events and are re-read on-chain at the fork block; positions opened between the event query and the fork block are not replayed.",
+  "The replay withdraws collateral positions only. People who supplied the token to lend are owed from the same balance: they count in the shortfall, not in the positions.",
   "Supply cap assumes the current deposit and position mix scales linearly (docs/supply-cap-method.md).",
   "x, b and A are inputs; change them in config/assumptions.json.",
   "Upgradeable tokens (proxy or beacon) can change code later; this check covers the code at the fork block only.",
   "Prices use the market oracle in USDG; 1 USDG is treated as 1 USD for the USD figure.",
-  "Withdrawals are replayed smallest position first; a different order changes which positions are stuck, not the shortfall."
+  "Withdrawals are replayed smallest position first; a different order changes which positions are stuck, not the shortfall.",
+  "This fork run did not read tokens supplied to lend, so the shortfall is a lower bound."
  ],
  "sources": [
   {
@@ -163,13 +166,13 @@
   },
   {
    "field": "positions list",
-   "source": "Morpho GraphQL API marketPositions(collateral >= 1)",
-   "date": "2026-12-02T02:52:22Z"
+   "source": "eth_getLogs SupplyCollateral on Morpho Blue, then position() at queriedAtBlock",
+   "date": "2026-12-31T12:33:15Z"
   },
   {
    "field": "role holders",
    "source": "eth_getLogs RoleGranted/RoleRevoked on the token's ACCESS_CONTROLLED_REGISTRY, blocks 0..queriedAtBlock",
-   "date": "2026-12-02T02:52:22Z"
+   "date": "2026-12-31T12:33:15Z"
   },
   {
    "field": "lltvEnabledPct",
@@ -187,11 +190,11 @@
    "date": null
   }
  ],
- "reportHash": "0x171caffd1cd0f6462cde1686e2ba9bcee727b8f02160f052944ce2f425037b0e",
+ "reportHash": "0xfdea40af8e9bccd0a34420ae1746081d198d069b7925870d3dbe297dfcfbd891",
  "registryTx": {
   "network": "local anvil (chain 31337)",
   "registry": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-  "txHash": "0xed4842ca291d41b3343f6d4e81d6ba4fd9ece361bf240a3d50bc9358771b51df",
+  "txHash": "0x6aef60f2523ba0d57455fe4f0b3aa5746c2f6dccbb239c86e40af88ddc030506",
   "block": 4
  }
 }

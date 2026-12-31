@@ -1,0 +1,2974 @@
+{
+ "schema": "shortweight-report/1",
+ "reportId": "SW-NVDA-150480131",
+ "chainId": 4663,
+ "forkBlock": 150480131,
+ "forkTimestampUtc": "2026-12-31T12:31:38Z",
+ "token": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+ "tokenSymbol": "NVDA",
+ "holder": "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010",
+ "holderLabel": "Morpho Blue",
+ "holderBalance": 4947.813959,
+ "lendingOwed": 16.005173,
+ "assumptionsVersion": 1,
+ "assumptionsTotal": 6,
+ "violated": 1,
+ "results": [
+  {
+   "id": "A1",
+   "status": "FAIL",
+   "evidence": "burn(address,uint256) [0x9dc29fac] reduced the holder balance when called by 3 of 20 privileged addresses (first: 0x13643b89b19245201b29d556EDDe5CF18f749C08); adminBurn(address,uint256) [0x06dd0419] reduced the holder balance when called by 1 of 20 privileged addresses (first: 0x957B6de6525C63349f7619743Ef1E0ad93cd74D4)",
+   "reason": "balance can decrease without transfer or transferFrom",
+   "title": "Balance only decreases on transfer",
+   "quote": "The token balance of Morpho should only decrease on `transfer` and `transferFrom`. In particular, tokens with burn functions are not supported.",
+   "source": "https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120",
+   "sourceLabel": "Morpho Blue IMorpho.sol L108-109"
+  },
+  {
+   "id": "A2",
+   "status": "PASS",
+   "evidence": "transfer 4947813959192574131: sender -4947813959192574131, receiver +4947813959192574131; transferFrom: exact as well",
+   "reason": "",
+   "title": "Exact amount on transfer (no fee)",
+   "quote": "The token balance of the sender (resp. receiver) should decrease (resp. increase) by exactly the given amount on `transfer` and `transferFrom`. In particular, tokens with fees on transfer are not supported.",
+   "source": "https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120",
+   "sourceLabel": "Morpho Blue IMorpho.sol L111-112"
+  },
+  {
+   "id": "A3",
+   "status": "PASS",
+   "evidence": "no call into the receiving or sending contract during transfer",
+   "reason": "",
+   "title": "No re-entry on transfer",
+   "quote": "The token should not re-enter Morpho on `transfer` nor `transferFrom`.",
+   "source": "https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120",
+   "sourceLabel": "Morpho Blue IMorpho.sol L110"
+  },
+  {
+   "id": "A4",
+   "status": "WARN",
+   "evidence": "paused() reads false; pause() [0x8456cb59] by 0xFCcF56B674113d9C4eb0F9B3370930ceD9E6Ab23 made a transfer from the holder revert",
+   "reason": "capability exists, not in use now",
+   "title": "Issuer can pause or freeze",
+   "quote": "The token should not revert on `transfer` and `transferFrom` if balances and approvals are right.",
+   "quoteNote": "IMorpho.sol lists this under the liveness assumptions: if it breaks, funds can get stuck.",
+   "source": "https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120",
+   "sourceLabel": "Morpho Blue IMorpho.sol L117-120"
+  },
+  {
+   "id": "A5",
+   "status": "WARN",
+   "evidence": "updateMultiplier(uint256) [0x5ffe6146] by 0x92905e8d0e2301BA143215B8D86D63fFD4188143 lowered uiMultiplier() from 1001881931119260730 to 901693738007334657",
+   "reason": "raw balances do not change, but each token can represent fewer shares",
+   "title": "Shares per token can go down (multiplier)",
+   "quote": "make a downward adjustment to the Products if such pre-funding exceeds the net amount received",
+   "source": "https://cdn.robinhood.com/assets/robinhood/legal/rhj_base_prospectus_supplement_09_november_2026.pdf",
+   "sourceLabel": "Robinhood Base Prospectus supplement, 2026-11-09, p.1 (not a Morpho assumption)"
+  },
+  {
+   "id": "A6",
+   "status": "WARN",
+   "evidence": "oraclePaused() reads false; pauseOracle() [0x253ea980] by 0x7369d100c00F28E45D779ac9d4b1c7afa61e4aBC sets it to true",
+   "reason": "the flag is advisory; a market oracle that ignores it keeps using the last price",
+   "title": "Oracle pause flag is advisory",
+   "quote": "The flag is advisory and not enforced on-chain",
+   "source": "https://docs.robinhood.com/chain/oracles-and-price-feeds",
+   "sourceLabel": "Robinhood Chain docs, oracles and price feeds (not a Morpho assumption)"
+  }
+ ],
+ "statusesPacked": "3354898",
+ "burner": "0x13643b89b19245201b29d556EDDe5CF18f749C08",
+ "burnerRoleHolders": 3,
+ "roleHoldersHash": "0xb5ae89da86e06e07589b3a997881adcf96a1689e74b187525ad79ae7513d14cb",
+ "roles": [
+  {
+   "role": "DEFAULT_ADMIN_ROLE(0x00)",
+   "holder": "0xD6f8378F8e440c65F8382F5f2728c78DfD55B66d",
+   "hasRoleNow": true
+  },
+  {
+   "role": "0x5ab8bd28475e0dc8d5764e9ce50f85ffe2f14ec40c5b74e45f541485ad510c39",
+   "holder": "0xCd8C6182e7C6Ca3B5156D6a90a67719d7e2Be094",
+   "hasRoleNow": true
+  },
+  {
+   "role": "MINTER_ROLE",
+   "holder": "0x050fDd80c8841E51ac84B8515fE9A5CE0D84b2cf",
+   "hasRoleNow": true
+  },
+  {
+   "role": "MINTER_ROLE",
+   "holder": "0x13643b89b19245201b29d556EDDe5CF18f749C08",
+   "hasRoleNow": true
+  },
+  {
+   "role": "MINTER_ROLE",
+   "holder": "0x23E56DFe325da9de90F6e2b1E6f3f5CFf76E34c8",
+   "hasRoleNow": true
+  },
+  {
+   "role": "MINTER_ROLE",
+   "holder": "0x2b94105fFf37630f98e1f24811daD588FC5C3A87",
+   "hasRoleNow": true
+  },
+  {
+   "role": "MINTER_ROLE",
+   "holder": "0x48Cca0b93A82b001e63f27FD55a74ec5bf5AAdB0",
+   "hasRoleNow": true
+  },
+  {
+   "role": "MINTER_ROLE",
+   "holder": "0x5fbA9f0fCb897D1A9AC3510c1b7943A1663C9fd1",
+   "hasRoleNow": true
+  },
+  {
+   "role": "MINTER_ROLE",
+   "holder": "0x66cB0257E17A70f3dD47bd640e120D435ff4f1Dc",
+   "hasRoleNow": true
+  },
+  {
+   "role": "MINTER_ROLE",
+   "holder": "0x676d0dE611B0ac8B95c4F4875EccBD0C0B54C230",
+   "hasRoleNow": true
+  },
+  {
+   "role": "BURNER_ROLE",
+   "holder": "0x13643b89b19245201b29d556EDDe5CF18f749C08",
+   "hasRoleNow": true
+  },
+  {
+   "role": "BURNER_ROLE",
+   "holder": "0x23E56DFe325da9de90F6e2b1E6f3f5CFf76E34c8",
+   "hasRoleNow": true
+  },
+  {
+   "role": "BURNER_ROLE",
+   "holder": "0x6E40B50A40C1db42A85a0E8fe8FF7d9CbFc2D8C1",
+   "hasRoleNow": true
+  },
+  {
+   "role": "ADMIN_BURNER_ROLE",
+   "holder": "0x957B6de6525C63349f7619743Ef1E0ad93cd74D4",
+   "hasRoleNow": true
+  },
+  {
+   "role": "PAUSER_ROLE",
+   "holder": "0xe7BCB188254Bc6eBBfF63014DfED4cD4A024F22A",
+   "hasRoleNow": true
+  },
+  {
+   "role": "0xe95e22ec6dbf4c911d1fae59680a3e9cb71dd35b3a1c697d232e4b01a8ff30a2",
+   "holder": "0xFCcF56B674113d9C4eb0F9B3370930ceD9E6Ab23",
+   "hasRoleNow": true
+  },
+  {
+   "role": "ORACLE_PAUSER_ROLE",
+   "holder": "0x7369d100c00F28E45D779ac9d4b1c7afa61e4aBC",
+   "hasRoleNow": true
+  },
+  {
+   "role": "0x5f077d4e72bed5b3b14877559c782788e60c3fbb27bf29d3586097d8fa36bbeb",
+   "holder": "0x5516B3451d4d6C9f63353Fe7Bc9537477ECCE000",
+   "hasRoleNow": true
+  },
+  {
+   "role": "0xb4e5de7340a2fee2ff9be79f5ec0e8feae4b633bc8cc663711520e08f24984f8",
+   "holder": "0x697e774d60c1a3769f2eD0b919AAcf17be0ae553",
+   "hasRoleNow": true
+  },
+  {
+   "role": "MULTIPLIER_UPDATER_ROLE",
+   "holder": "0x92905e8d0e2301BA143215B8D86D63fFD4188143",
+   "hasRoleNow": true
+  },
+  {
+   "role": "0x7f5260842512b02356ff92de24be96e7e1aac2e234d9371b076ac2b4cddda61e",
+   "holder": "0xcba16C2b9048AF033c5b34E43dd1D47D1358524A",
+   "hasRoleNow": true
+  },
+  {
+   "role": "0x8f2e0057cd5e35397007bcc8f5418f73dd64cc6e4073a0276563f247c3079037",
+   "holder": "0x913cA87347391218e5De2C17c5A0AEba8B0b28fD",
+   "hasRoleNow": true
+  }
+ ],
+ "burnPct": 5.0,
+ "positionsTotal": 102,
+ "positionsStuck": 1,
+ "stuckAmount": 3212.28601,
+ "replay": {
+  "burnPct": 5.0,
+  "positionsTotal": 102,
+  "positionsStuck": 1,
+  "stuckAmount": 3212.28601,
+  "ledger": 4931.752734,
+  "balanceBefore": 4947.813959,
+  "burned": 247.390698,
+  "balanceAfterBurn": 4700.423261,
+  "balanceLeft": 2980.956537,
+  "largestStuck": 3212.28601,
+  "shortfall": 247.334646,
+  "shortfallUsdg": 33784.86,
+  "positionsShortLargestFirst": 99,
+  "positions": [
+   {
+    "collateral": 0.0,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.0,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.0,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.0,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.0,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.0,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.0,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 1e-06,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 1e-06,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 1e-06,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 2e-06,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 2e-06,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 2e-06,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 8e-06,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 3.5e-05,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 4.2e-05,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.000129,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.000161,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.000238,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.0004,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.000509,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.000542,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.000629,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.000643,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.001001,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.001775,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.001968,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.002356,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.003104,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.003114,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.003178,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.005,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.005119,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.005336,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.005573,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.005639,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.009163,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.01,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.011605,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.012257,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.013701,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.014759,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.015503,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.019321,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.019683,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.020285,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.020354,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.022585,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.025805,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.026347,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.03,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.03,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.031162,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.031784,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.03868,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.03882,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.040102,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.041881,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.044585,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.046486,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.05,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.055889,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.058379,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.06,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.061964,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.077321,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.081916,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.1,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.117622,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.195909,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.219642,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.241926,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.283106,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.322101,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.384725,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.389481,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.451956,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.460877,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.504995,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.61717,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.652114,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.658857,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.661521,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 0.694741,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 1.251904,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 1.299462,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 1.720578,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 2.036221,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 2.128327,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 3.696613,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 4.893521,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 13.0252,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 16.702173,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 18.576694,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 19.867443,
+    "borrowed": false,
+    "withdrawn": true
+   },
+   {
+    "collateral": 26.274115,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 35.496592,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 66.940272,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 211.437608,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 286.053558,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 1000.002854,
+    "borrowed": true,
+    "withdrawn": true
+   },
+   {
+    "collateral": 3212.28601,
+    "borrowed": true,
+    "withdrawn": false
+   }
+  ]
+ },
+ "replays": [
+  {
+   "burnPct": 0.1,
+   "positionsTotal": 102,
+   "positionsStuck": 0,
+   "stuckAmount": 0.0,
+   "ledger": 4931.752734,
+   "balanceBefore": 4947.813959,
+   "burned": 4.947814,
+   "balanceAfterBurn": 4942.866145,
+   "balanceLeft": 11.113411,
+   "largestStuck": 0.0,
+   "shortfall": 4.891762,
+   "shortfallUsdg": 668.19,
+   "positionsShortLargestFirst": 0,
+   "positions": [
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 8e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3.5e-05,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 4.2e-05,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000129,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000161,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000238,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0004,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000509,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000542,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000629,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000643,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001001,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001775,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001968,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.002356,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003104,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003114,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003178,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005119,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005336,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005573,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005639,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.009163,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.01,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.011605,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.012257,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.013701,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.014759,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.015503,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.019321,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.019683,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.020285,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.020354,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.022585,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.025805,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.026347,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.031162,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.031784,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03868,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03882,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.040102,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.041881,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.044585,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.046486,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.05,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.055889,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.058379,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.06,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.061964,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.077321,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.081916,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.1,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.117622,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.195909,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.219642,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.241926,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.283106,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.322101,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.384725,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.389481,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.451956,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.460877,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.504995,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.61717,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.652114,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.658857,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.661521,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.694741,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.251904,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.299462,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.720578,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2.036221,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2.128327,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3.696613,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 4.893521,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 13.0252,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 16.702173,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 18.576694,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 19.867443,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 26.274115,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 35.496592,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 66.940272,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 211.437608,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 286.053558,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1000.002854,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3212.28601,
+     "borrowed": true,
+     "withdrawn": true
+    }
+   ]
+  },
+  {
+   "burnPct": 1.0,
+   "positionsTotal": 102,
+   "positionsStuck": 1,
+   "stuckAmount": 3212.28601,
+   "ledger": 4931.752734,
+   "balanceBefore": 4947.813959,
+   "burned": 49.47814,
+   "balanceAfterBurn": 4898.33582,
+   "balanceLeft": 3178.869095,
+   "largestStuck": 3212.28601,
+   "shortfall": 49.422088,
+   "shortfallUsdg": 6750.85,
+   "positionsShortLargestFirst": 92,
+   "positions": [
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 8e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3.5e-05,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 4.2e-05,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000129,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000161,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000238,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0004,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000509,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000542,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000629,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000643,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001001,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001775,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001968,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.002356,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003104,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003114,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003178,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005119,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005336,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005573,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005639,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.009163,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.01,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.011605,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.012257,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.013701,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.014759,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.015503,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.019321,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.019683,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.020285,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.020354,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.022585,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.025805,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.026347,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.031162,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.031784,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03868,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03882,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.040102,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.041881,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.044585,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.046486,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.05,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.055889,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.058379,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.06,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.061964,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.077321,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.081916,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.1,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.117622,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.195909,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.219642,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.241926,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.283106,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.322101,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.384725,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.389481,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.451956,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.460877,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.504995,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.61717,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.652114,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.658857,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.661521,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.694741,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.251904,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.299462,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.720578,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2.036221,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2.128327,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3.696613,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 4.893521,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 13.0252,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 16.702173,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 18.576694,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 19.867443,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 26.274115,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 35.496592,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 66.940272,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 211.437608,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 286.053558,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1000.002854,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3212.28601,
+     "borrowed": true,
+     "withdrawn": false
+    }
+   ]
+  },
+  {
+   "burnPct": 5.0,
+   "positionsTotal": 102,
+   "positionsStuck": 1,
+   "stuckAmount": 3212.28601,
+   "ledger": 4931.752734,
+   "balanceBefore": 4947.813959,
+   "burned": 247.390698,
+   "balanceAfterBurn": 4700.423261,
+   "balanceLeft": 2980.956537,
+   "largestStuck": 3212.28601,
+   "shortfall": 247.334646,
+   "shortfallUsdg": 33784.86,
+   "positionsShortLargestFirst": 99,
+   "positions": [
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 8e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3.5e-05,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 4.2e-05,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000129,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000161,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000238,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0004,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000509,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000542,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000629,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000643,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001001,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001775,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001968,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.002356,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003104,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003114,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003178,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005119,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005336,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005573,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005639,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.009163,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.01,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.011605,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.012257,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.013701,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.014759,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.015503,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.019321,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.019683,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.020285,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.020354,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.022585,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.025805,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.026347,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.031162,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.031784,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03868,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03882,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.040102,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.041881,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.044585,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.046486,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.05,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.055889,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.058379,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.06,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.061964,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.077321,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.081916,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.1,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.117622,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.195909,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.219642,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.241926,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.283106,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.322101,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.384725,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.389481,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.451956,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.460877,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.504995,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.61717,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.652114,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.658857,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.661521,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.694741,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.251904,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.299462,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.720578,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2.036221,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2.128327,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3.696613,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 4.893521,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 13.0252,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 16.702173,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 18.576694,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 19.867443,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 26.274115,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 35.496592,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 66.940272,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 211.437608,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 286.053558,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1000.002854,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3212.28601,
+     "borrowed": true,
+     "withdrawn": false
+    }
+   ]
+  },
+  {
+   "burnPct": 10.0,
+   "positionsTotal": 102,
+   "positionsStuck": 1,
+   "stuckAmount": 3212.28601,
+   "ledger": 4931.752734,
+   "balanceBefore": 4947.813959,
+   "burned": 494.781396,
+   "balanceAfterBurn": 4453.032563,
+   "balanceLeft": 2733.565839,
+   "largestStuck": 3212.28601,
+   "shortfall": 494.725344,
+   "shortfallUsdg": 67577.38,
+   "positionsShortLargestFirst": 100,
+   "positions": [
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 8e-06,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3.5e-05,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 4.2e-05,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000129,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000161,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000238,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.0004,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000509,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000542,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000629,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.000643,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001001,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001775,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.001968,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.002356,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003104,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003114,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.003178,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005119,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005336,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005573,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.005639,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.009163,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.01,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.011605,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.012257,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.013701,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.014759,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.015503,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.019321,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.019683,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.020285,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.020354,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.022585,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.025805,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.026347,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.031162,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.031784,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03868,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.03882,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.040102,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.041881,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.044585,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.046486,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.05,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.055889,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.058379,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.06,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.061964,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.077321,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.081916,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.1,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.117622,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.195909,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.219642,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.241926,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.283106,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.322101,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.384725,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.389481,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.451956,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.460877,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.504995,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.61717,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.652114,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.658857,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.661521,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 0.694741,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.251904,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.299462,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1.720578,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2.036221,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 2.128327,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3.696613,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 4.893521,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 13.0252,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 16.702173,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 18.576694,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 19.867443,
+     "borrowed": false,
+     "withdrawn": true
+    },
+    {
+     "collateral": 26.274115,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 35.496592,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 66.940272,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 211.437608,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 286.053558,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 1000.002854,
+     "borrowed": true,
+     "withdrawn": true
+    },
+    {
+     "collateral": 3212.28601,
+     "borrowed": true,
+     "withdrawn": false
+    }
+   ]
+  }
+ ],
+ "shortfall": 247.334646,
+ "shortfallUsdg": 33784.86,
+ "collateralUsd": 675850.36,
+ "supplyCapUsdg": 514134.92,
+ "supplyCapReason": "",
+ "supplyCapFormula": "S_cap = b × A ÷ k, k = min(Q_risk × P, B_aff) ÷ S_aff",
+ "supplyCapInputs": {
+  "Q_riskTimesP": "33784861356",
+  "V_risk": "33784861356",
+  "k": 0.1945014758193742,
+  "b": "1/100",
+  "A": "10000000000000",
+  "B_aff": "135807758561",
+  "S_aff": "173699768675",
+  "boundBy": "Q_risk"
+ },
+ "supplyCapQBasis": "ledger_gap",
+ "supplyCapBoundBy": "Q_risk",
+ "supplyCapByBasis": {
+  "stuck_ledger": {
+   "supplyCapUsdg": 127901.21,
+   "k": 0.7818534221257506,
+   "boundBy": "B_aff",
+   "reason": "",
+   "inputs": {
+    "Q_riskTimesP": "438784614582",
+    "V_risk": "135807758561",
+    "k": 0.7818534221257506,
+    "b": "1/100",
+    "A": "10000000000000",
+    "B_aff": "135807758561",
+    "S_aff": "173699768675",
+    "boundBy": "B_aff"
+   }
+  },
+  "ledger_gap": {
+   "supplyCapUsdg": 514134.92,
+   "k": 0.1945014758193742,
+   "boundBy": "Q_risk",
+   "reason": "",
+   "inputs": {
+    "Q_riskTimesP": "33784861356",
+    "V_risk": "33784861356",
+    "k": 0.1945014758193742,
+    "b": "1/100",
+    "A": "10000000000000",
+    "B_aff": "135807758561",
+    "S_aff": "173699768675",
+    "boundBy": "Q_risk"
+   }
+  }
+ },
+ "maxLtvPct": 62.5,
+ "maxLtvReason": "",
+ "maxLtvFormula": "max{ l in E : l <= 62.5% and l < 1 - 5% } = 62.5%",
+ "currentLltvPct": 62.5,
+ "lltvEnabledPct": [
+  "0%",
+  "38.5%",
+  "62.5%",
+  "77%",
+  "86%",
+  "91.5%",
+  "94.5%",
+  "96.5%",
+  "98%"
+ ],
+ "checkedMarket": "0x8b16891f032a93b771347c9cb470a780e6699dd701553d3402aa3cdba6189c3e",
+ "affectedMarketsUsdg": [
+  "0x8b16891f032a93b771347c9cb470a780e6699dd701553d3402aa3cdba6189c3e"
+ ],
+ "affectedMarketsOtherLoan": [],
+ "assumptionValues": {
+  "status": "Example values for a lender with 10M USDG in assets",
+  "x": "0.05",
+  "xNote": "burn scenario as a share of Morpho's token balance",
+  "b": "0.01",
+  "bNote": "tolerable bad debt as a share of lender total assets A",
+  "aUsdg": "10000000",
+  "aNote": "lender total assets in USDG (user input)",
+  "qBasis": "ledger_gap",
+  "qBasisNote": "Q_risk = tokens missing after the burn; Morpho pays partial withdrawals, so the loss is the gap, not the whole position. Alternative: stuck_ledger counts the whole position that cannot withdraw in full"
+ },
+ "guardDemo": {
+  "lltvTried": "385000000000000000",
+  "created": false,
+  "result": "AssumptionsViolated"
+ },
+ "limitations": [
+  "Local fork simulation: the burn is executed on an in-memory fork by impersonating a role holder; no mainnet transaction was sent.",
+  "Burn-style functions are probed by known names (burn, adminBurn, burnFrom) and a 30-day time jump; a function with another name could be missed.",
+  "Positions come from Morpho's SupplyCollateral events and are re-read on-chain at the fork block; positions opened between the event query and the fork block are not replayed.",
+  "The replay withdraws collateral positions only. People who supplied the token to lend are owed from the same balance: they count in the shortfall, not in the positions.",
+  "Supply cap assumes the current deposit and position mix scales linearly (docs/supply-cap-method.md).",
+  "x, b and A are inputs; change them in config/assumptions.json.",
+  "Upgradeable tokens (proxy or beacon) can change code later; this check covers the code at the fork block only.",
+  "Prices use the market oracle in USDG; 1 USDG is treated as 1 USD for the USD figure.",
+  "Withdrawals are replayed smallest position first; a different order changes which positions are stuck, not the shortfall."
+ ],
+ "sources": [
+  {
+   "field": "results, replays, holderBalance, roles",
+   "source": "local fork of Robinhood Chain (4663), fork block 150480131",
+   "date": "2026-12-31T12:31:38Z"
+  },
+  {
+   "field": "positions list",
+   "source": "eth_getLogs SupplyCollateral on Morpho Blue, then position() at queriedAtBlock",
+   "date": "2026-12-31T12:31:43Z"
+  },
+  {
+   "field": "role holders",
+   "source": "eth_getLogs RoleGranted/RoleRevoked on the token's ACCESS_CONTROLLED_REGISTRY, blocks 0..queriedAtBlock",
+   "date": "2026-12-31T12:31:43Z"
+  },
+  {
+   "field": "lltvEnabledPct",
+   "source": "Morpho isLltvEnabled() on the fork; candidates from EnableLltv events",
+   "date": "2026-12-31T12:31:38Z"
+  },
+  {
+   "field": "collateralUsd, supplyCapUsdg, shortfallUsdg",
+   "source": "market oracle price() and market() totals on the fork",
+   "date": "2026-12-31T12:31:38Z"
+  },
+  {
+   "field": "x, b, A",
+   "source": "config/assumptions.json",
+   "date": null
+  }
+ ],
+ "reportHash": "0xf5adf8b880490941663c527d15a5d0490ae4b4b549e0d9d9fcfa1412bc801b86",
+ "registryTx": {
+  "network": "local anvil (chain 31337)",
+  "registry": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "txHash": "0x3c2dd02bccf2aa0b5fd48e910035c2217da1afb7d3f7cd2d7f471022362b253d",
+  "block": 5
+ }
+}
