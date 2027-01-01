@@ -9,6 +9,7 @@
  "holder": "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010",
  "holderLabel": "Morpho Blue",
  "holderBalance": 5067.010582,
+ "lendingOwed": null,
  "assumptionsVersion": 1,
  "assumptionsTotal": 6,
  "violated": 1,
@@ -183,6 +184,7 @@
   "largestStuck": 3212.28601,
   "shortfall": 224.507634,
   "shortfallUsdg": 35199.66,
+  "positionsShortLargestFirst": 90,
   "positions": [
    {
     "collateral": 0.0,
@@ -675,6 +677,7 @@
    "largestStuck": 0.0,
    "shortfall": 0.0,
    "shortfallUsdg": 0.0,
+   "positionsShortLargestFirst": 0,
    "positions": [
     {
      "collateral": 0.0,
@@ -1166,6 +1169,7 @@
    "largestStuck": 3212.28601,
    "shortfall": 21.827211,
    "shortfallUsdg": 3422.2,
+   "positionsShortLargestFirst": 84,
    "positions": [
     {
      "collateral": 0.0,
@@ -1657,6 +1661,7 @@
    "largestStuck": 3212.28601,
    "shortfall": 224.507634,
    "shortfallUsdg": 35199.66,
+   "positionsShortLargestFirst": 90,
    "positions": [
     {
      "collateral": 0.0,
@@ -2148,6 +2153,7 @@
    "largestStuck": 3212.28601,
    "shortfall": 477.858164,
    "shortfallUsdg": 74921.48,
+   "positionsShortLargestFirst": 92,
    "positions": [
     {
      "collateral": 0.0,
@@ -2630,21 +2636,21 @@
  "shortfall": 224.507634,
  "shortfallUsdg": 35199.66,
  "collateralUsd": 794436.46,
- "supplyCapUsdg": 118125.72,
+ "supplyCapUsdg": 718402.55,
  "supplyCapReason": "",
  "supplyCapFormula": "S_cap = b × A ÷ k, k = min(Q_risk × P, B_aff) ÷ S_aff",
  "supplyCapInputs": {
-  "Q_riskTimesP": "503641561164",
-  "V_risk": "214072994850",
-  "k": 0.8465557187911286,
+  "Q_riskTimesP": "35199660048",
+  "V_risk": "35199660048",
+  "k": 0.13919772334987252,
   "b": "1/100",
   "A": "10000000000000",
   "B_aff": "214072994850",
   "S_aff": "252875256877",
-  "boundBy": "B_aff"
+  "boundBy": "Q_risk"
  },
- "supplyCapQBasis": "stuck_ledger",
- "supplyCapBoundBy": "B_aff",
+ "supplyCapQBasis": "ledger_gap",
+ "supplyCapBoundBy": "Q_risk",
  "supplyCapByBasis": {
   "stuck_ledger": {
    "supplyCapUsdg": 118125.72,
@@ -2707,8 +2713,8 @@
   "bNote": "tolerable bad debt as a share of lender total assets A",
   "aUsdg": "10000000",
   "aNote": "lender total assets in USDG (user input)",
-  "qBasis": "stuck_ledger",
-  "qBasisNote": "Q_risk = ledger collateral of positions that cannot withdraw (conservative); alternative is the ledger-minus-balance gap"
+  "qBasis": "ledger_gap",
+  "qBasisNote": "Q_risk = tokens missing after the burn; Morpho pays partial withdrawals, so the loss is the gap, not the whole position. Alternative: stuck_ledger counts the whole position that cannot withdraw in full"
  },
  "guardDemo": {
   "lltvTried": "385000000000000000",
@@ -2718,12 +2724,14 @@
  "limitations": [
   "Local fork simulation: the burn is executed on an in-memory fork by impersonating a role holder; no mainnet transaction was sent.",
   "Burn-style functions are probed by known names (burn, adminBurn, burnFrom) and a 30-day time jump; a function with another name could be missed.",
-  "Positions come from the Morpho API list and are re-read on-chain at the fork block; positions missing from the API list are not replayed.",
+  "Positions come from Morpho's SupplyCollateral events and are re-read on-chain at the fork block; positions opened between the event query and the fork block are not replayed.",
+  "The replay withdraws collateral positions only. People who supplied the token to lend are owed from the same balance: they count in the shortfall, not in the positions.",
   "Supply cap assumes the current deposit and position mix scales linearly (docs/supply-cap-method.md).",
   "x, b and A are inputs; change them in config/assumptions.json.",
   "Upgradeable tokens (proxy or beacon) can change code later; this check covers the code at the fork block only.",
   "Prices use the market oracle in USDG; 1 USDG is treated as 1 USD for the USD figure.",
-  "Withdrawals are replayed smallest position first; a different order changes which positions are stuck, not the shortfall."
+  "Withdrawals are replayed smallest position first; a different order changes which positions are stuck, not the shortfall.",
+  "This fork run did not read tokens supplied to lend, so the shortfall is a lower bound."
  ],
  "sources": [
   {
@@ -2733,13 +2741,13 @@
   },
   {
    "field": "positions list",
-   "source": "Morpho GraphQL API marketPositions(collateral >= 1)",
-   "date": "2026-12-02T02:40:24Z"
+   "source": "eth_getLogs SupplyCollateral on Morpho Blue, then position() at queriedAtBlock",
+   "date": "2026-12-31T12:31:43Z"
   },
   {
    "field": "role holders",
    "source": "eth_getLogs RoleGranted/RoleRevoked on the token's ACCESS_CONTROLLED_REGISTRY, blocks 0..queriedAtBlock",
-   "date": "2026-12-02T02:40:24Z"
+   "date": "2026-12-31T12:31:43Z"
   },
   {
    "field": "lltvEnabledPct",
@@ -2757,11 +2765,11 @@
    "date": null
   }
  ],
- "reportHash": "0x59234616e98f8b98991c3ad7890e7a7e8b7392099ec9a12494d41c3dcc0e005f",
+ "reportHash": "0x8abd80a9dc63cecd71bb3019974c3d0d10791b2edc37e5d9c88349b026424363",
  "registryTx": {
   "network": "local anvil (chain 31337)",
   "registry": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-  "txHash": "0xa4ca2a5bf8fcde9c54260d099e00a9d20f9c192e9d3163170849d17bd72248c9",
+  "txHash": "0x2fd5798ab0debf8bcd3d610b0753fccf8aa03d9a2d1a4816bebea7025f2ce34b",
   "block": 3
  }
 }

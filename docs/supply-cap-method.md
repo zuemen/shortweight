@@ -13,7 +13,7 @@ LLTV* = max { l in E : l <= L0 and l < 1 - x }
 | Input | Meaning | Where it comes from |
 |---|---|---|
 | E | LLTVs enabled on Morpho | `isLltvEnabled(uint256)` on the fork, candidates from `EnableLltv` events |
-| L0 | LLTV of the market that holds the stuck position | `idToMarketParams(bytes32).lltv` |
+| L0 | LLTV of the market that holds the largest position left short | `idToMarketParams(bytes32).lltv` |
 | x | Burn scenario, as a share of Morpho's token balance | `config/assumptions.json` |
 
 Borrowing power is `l × C × P`, where C is collateral and P is the oracle price. After a burn of x, Morpho holds `(1 - x) × C`. Collateral value stays above borrowing power only if `l < 1 - x`. This holds for the market as a whole; the withdrawal queue in the replay does not go away with a lower LLTV, so the report shows both.
@@ -32,7 +32,7 @@ S_cap  = b × A / k                  suggested supply cap (USDG)
 
 | Input | Meaning | Where it comes from |
 |---|---|---|
-| Q_risk | Collateral of the positions that cannot withdraw after the burn | Withdrawal replay on the fork |
+| Q_risk | Tokens missing after the burn | Withdrawal replay on the fork |
 | P | Market oracle price, USDG per token | `oracle.price()`, Morpho's 1e36 scale |
 | B_aff | Total borrowed in the affected USDG markets | `market(bytes32).totalBorrowAssets` |
 | S_aff | Total supplied in the same markets | `market(bytes32).totalSupplyAssets` |
@@ -45,35 +45,37 @@ Losses cannot exceed what was borrowed, hence the `min` with B_aff. The cap assu
 
 | qBasis | Q_risk |
 |---|---|
-| `stuck_ledger` (default, used in the report) | Ledger collateral of the positions that cannot withdraw in full in the replay at x |
-| `ledger_gap` | Shortfall at x: `max(0, ledger − balance after burn)`, which does not depend on the withdrawal order |
+| `ledger_gap` (default, used in the report) | Shortfall at x: `max(0, collateral ledger + supplied to lend and not borrowed − balance after burn)`, which does not depend on the withdrawal order |
+| `stuck_ledger` | Whole ledger collateral of the positions that cannot withdraw in full in the replay at x |
+
+The default changed on 31 December 2026. Morpho pays partial withdrawals, so a position that cannot withdraw in full still gets most of its tokens; counting the whole position as lost overstated the risk.
 
 Any other value stops the report build. The report computes both and lists them under `supplyCapByBasis`; `supplyCapUsdg` uses the one named by `qBasis`.
 
-## 3. Worked example: NVDA at block 127,835,253
+## 3. Worked example: NVDA at block 150,480,131
 
 Inputs: x = 5%, b = 1%, A = 10,000,000 USDG (example values in `config/assumptions.json`).
 
 | Step | Value |
 |---|---|
-| Q_risk × P | 503,641.56 USDG |
-| B_aff | 214,072.99 USDG |
-| V_risk | 214,072.99 USDG |
-| S_aff | 252,875.26 USDG |
-| k | 0.8466 |
-| S_cap | 1% × 10,000,000 / 0.8466 = 118,125.72 USDG |
+| Q_risk × P | 247.334646 NVDA × 136.60 = 33,784.86 USDG |
+| B_aff | 135,807.76 USDG |
+| V_risk | 33,784.86 USDG |
+| S_aff | 173,699.77 USDG |
+| k | 0.1945 |
+| S_cap | 1% × 10,000,000 / 0.1945 = 514,134.92 USDG |
 | LLTV* | max { l in E : l <= 62.5% and l < 95% } = 62.5% |
 
 E at this block: 0%, 38.5%, 62.5%, 77%, 86%, 91.5%, 94.5%, 96.5%, 98%.
 
-At this block Q_risk × P is larger than B_aff, so V_risk is capped at B_aff and k = B_aff / S_aff, the utilization of the affected market. The cap is then b × A divided by market utilization. For x from 1% to 10% the stuck position is the same, so the cap does not change with x.
+At this block Q_risk × P is smaller than B_aff, so the shortfall itself sets V_risk, and a larger burn scenario gives a smaller cap.
 
-Comparison with the other basis (example inputs, same x, b and A; read from `supplyCapByBasis` in `web/reports/NVDA-127835253.json`):
+Comparison with the other basis (example inputs, same x, b and A; read from `supplyCapByBasis` in `web/reports/NVDA-150480131.json`):
 
 | qBasis | Bound by | k | S_cap |
 |---|---|---|---|
-| `stuck_ledger` (used) | B_aff | 0.8466 | 118,125.72 USDG |
-| `ledger_gap` (comparison) | Q_risk | 0.1392 | 718,402.55 USDG |
+| `ledger_gap` (used) | Q_risk | 0.1945 | 514,134.92 USDG |
+| `stuck_ledger` (comparison) | B_aff | 0.7819 | 127,901.21 USDG |
 
 ## 4. Unknown inputs
 

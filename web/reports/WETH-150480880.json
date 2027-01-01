@@ -1,0 +1,199 @@
+{
+ "schema": "shortweight-report/1",
+ "reportId": "SW-WETH-150480880",
+ "chainId": 4663,
+ "forkBlock": 150480880,
+ "forkTimestampUtc": "2026-12-31T12:33:11Z",
+ "token": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+ "tokenSymbol": "WETH",
+ "holder": "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010",
+ "holderLabel": "Morpho Blue",
+ "holderBalance": 219.336573,
+ "lendingOwed": 0.213657,
+ "assumptionsVersion": 1,
+ "assumptionsTotal": 6,
+ "violated": 0,
+ "results": [
+  {
+   "id": "A1",
+   "status": "PASS",
+   "evidence": "no balance change after 30 days; no tested burn-style function reduced the holder balance",
+   "reason": "",
+   "title": "Balance only decreases on transfer",
+   "quote": "The token balance of Morpho should only decrease on `transfer` and `transferFrom`. In particular, tokens with burn functions are not supported.",
+   "source": "https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120",
+   "sourceLabel": "Morpho Blue IMorpho.sol L108-109"
+  },
+  {
+   "id": "A2",
+   "status": "PASS",
+   "evidence": "transfer 219336572614609998: sender -219336572614609998, receiver +219336572614609998; transferFrom: exact as well",
+   "reason": "",
+   "title": "Exact amount on transfer (no fee)",
+   "quote": "The token balance of the sender (resp. receiver) should decrease (resp. increase) by exactly the given amount on `transfer` and `transferFrom`. In particular, tokens with fees on transfer are not supported.",
+   "source": "https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120",
+   "sourceLabel": "Morpho Blue IMorpho.sol L111-112"
+  },
+  {
+   "id": "A3",
+   "status": "PASS",
+   "evidence": "no call into the receiving or sending contract during transfer",
+   "reason": "",
+   "title": "No re-entry on transfer",
+   "quote": "The token should not re-enter Morpho on `transfer` nor `transferFrom`.",
+   "source": "https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120",
+   "sourceLabel": "Morpho Blue IMorpho.sol L110"
+  },
+  {
+   "id": "A4",
+   "status": "PASS",
+   "evidence": "no paused() getter; no tested pause or freeze function blocked transfers",
+   "reason": "",
+   "title": "Issuer can pause or freeze",
+   "quote": "The token should not revert on `transfer` and `transferFrom` if balances and approvals are right.",
+   "quoteNote": "IMorpho.sol lists this under the liveness assumptions: if it breaks, funds can get stuck.",
+   "source": "https://github.com/morpho-org/morpho-blue/blob/27dce71d3654fbd9d0816b3714cec8eb26290b22/src/interfaces/IMorpho.sol#L104-L120",
+   "sourceLabel": "Morpho Blue IMorpho.sol L117-120"
+  },
+  {
+   "id": "A5",
+   "status": "PASS",
+   "evidence": "no multiplier getter or setter found",
+   "reason": "",
+   "title": "Shares per token can go down (multiplier)",
+   "quote": "make a downward adjustment to the Products if such pre-funding exceeds the net amount received",
+   "source": "https://cdn.robinhood.com/assets/robinhood/legal/rhj_base_prospectus_supplement_09_november_2026.pdf",
+   "sourceLabel": "Robinhood Base Prospectus supplement, 2026-11-09, p.1 (not a Morpho assumption)"
+  },
+  {
+   "id": "A6",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "token has no oraclePaused() flag; check the market oracle separately",
+   "title": "Oracle pause flag is advisory",
+   "quote": "The flag is advisory and not enforced on-chain",
+   "source": "https://docs.robinhood.com/chain/oracles-and-price-feeds",
+   "sourceLabel": "Robinhood Chain docs, oracles and price feeds (not a Morpho assumption)"
+  }
+ ],
+ "statusesPacked": "4264209",
+ "burner": "0x0000000000000000000000000000000000000000",
+ "burnerRoleHolders": 0,
+ "roleHoldersHash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+ "roles": [],
+ "burnPct": null,
+ "positionsTotal": 95,
+ "positionsStuck": 0,
+ "stuckAmount": 0,
+ "replay": null,
+ "replays": [],
+ "shortfall": null,
+ "shortfallUsdg": null,
+ "collateralUsd": null,
+ "supplyCapUsdg": null,
+ "supplyCapReason": "no balance-reducing function found, so the burn scenario does not apply",
+ "supplyCapFormula": "",
+ "supplyCapInputs": {},
+ "supplyCapQBasis": "ledger_gap",
+ "supplyCapBoundBy": null,
+ "supplyCapByBasis": {
+  "stuck_ledger": {
+   "supplyCapUsdg": null,
+   "k": null,
+   "boundBy": null,
+   "reason": "no balance-reducing function found, so the burn scenario does not apply",
+   "inputs": {}
+  },
+  "ledger_gap": {
+   "supplyCapUsdg": null,
+   "k": null,
+   "boundBy": null,
+   "reason": "no balance-reducing function found, so the burn scenario does not apply",
+   "inputs": {}
+  }
+ },
+ "maxLtvPct": null,
+ "maxLtvReason": "no balance-reducing function found, so the burn scenario does not apply",
+ "maxLtvFormula": "",
+ "currentLltvPct": null,
+ "lltvEnabledPct": [
+  "0%",
+  "38.5%",
+  "62.5%",
+  "77%",
+  "86%",
+  "91.5%",
+  "94.5%",
+  "96.5%",
+  "98%"
+ ],
+ "checkedMarket": null,
+ "affectedMarketsUsdg": [],
+ "affectedMarketsOtherLoan": [],
+ "assumptionValues": {
+  "status": "Example values for a lender with 10M USDG in assets",
+  "x": "0.05",
+  "xNote": "burn scenario as a share of Morpho's token balance",
+  "b": "0.01",
+  "bNote": "tolerable bad debt as a share of lender total assets A",
+  "aUsdg": "10000000",
+  "aNote": "lender total assets in USDG (user input)",
+  "qBasis": "ledger_gap",
+  "qBasisNote": "Q_risk = tokens missing after the burn; Morpho pays partial withdrawals, so the loss is the gap, not the whole position. Alternative: stuck_ledger counts the whole position that cannot withdraw in full"
+ },
+ "guardDemo": {
+  "lltvTried": "385000000000000000",
+  "created": true,
+  "result": "created"
+ },
+ "limitations": [
+  "Local fork simulation: the burn is executed on an in-memory fork by impersonating a role holder; no mainnet transaction was sent.",
+  "Burn-style functions are probed by known names (burn, adminBurn, burnFrom) and a 30-day time jump; a function with another name could be missed.",
+  "Positions come from Morpho's SupplyCollateral events and are re-read on-chain at the fork block; positions opened between the event query and the fork block are not replayed.",
+  "The replay withdraws collateral positions only. People who supplied the token to lend are owed from the same balance: they count in the shortfall, not in the positions.",
+  "Supply cap assumes the current deposit and position mix scales linearly (docs/supply-cap-method.md).",
+  "x, b and A are inputs; change them in config/assumptions.json.",
+  "Upgradeable tokens (proxy or beacon) can change code later; this check covers the code at the fork block only.",
+  "Prices use the market oracle in USDG; 1 USDG is treated as 1 USD for the USD figure.",
+  "Withdrawals are replayed smallest position first; a different order changes which positions are stuck, not the shortfall."
+ ],
+ "sources": [
+  {
+   "field": "results, replays, holderBalance, roles",
+   "source": "local fork of Robinhood Chain (4663), fork block 150480880",
+   "date": "2026-12-31T12:33:11Z"
+  },
+  {
+   "field": "positions list",
+   "source": "eth_getLogs SupplyCollateral on Morpho Blue, then position() at queriedAtBlock",
+   "date": "2026-12-31T12:33:15Z"
+  },
+  {
+   "field": "role holders",
+   "source": "eth_getLogs RoleGranted/RoleRevoked on the token's ACCESS_CONTROLLED_REGISTRY, blocks 0..queriedAtBlock",
+   "date": "2026-12-31T12:33:15Z"
+  },
+  {
+   "field": "lltvEnabledPct",
+   "source": "Morpho isLltvEnabled() on the fork; candidates from EnableLltv events",
+   "date": "2026-12-31T12:33:11Z"
+  },
+  {
+   "field": "collateralUsd, supplyCapUsdg, shortfallUsdg",
+   "source": "market oracle price() and market() totals on the fork",
+   "date": "2026-12-31T12:33:11Z"
+  },
+  {
+   "field": "x, b, A",
+   "source": "config/assumptions.json",
+   "date": null
+  }
+ ],
+ "reportHash": "0x822b2275d64ba9433ccfaad23837ebf15f65e6ee3d18f976faedfa1b65b55239",
+ "registryTx": {
+  "network": "local anvil (chain 31337)",
+  "registry": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "txHash": "0xc2bde02d3adb5ace5af502d36cc369b37b23222e58d0f39b3fbaf0d8967be4ec",
+  "block": 6
+ }
+}

@@ -6,7 +6,7 @@ Built for the Arbitrum Open House São Paulo Online Buildathon. Chinese version:
 
 ## The problem
 
-On 22 March 2026 an attacker who had obtained signing privileges for Resolv's mint process made two deposits of 100,000 USDC and minted 80 million USR ([Deloitte Tohmatsu research paper on the website of Japan's Financial Services Agency, case study 7, p. 49](https://www.fsa.go.jp/policy/bgin/ResearchPaper_dtc_20260630_en.pdf)). That was an unauthorized mint, not a burn, and Shortweight would not have stopped it. It shows the wider point: a token's supply can change from the issuer's side, outside anything a price feed or a liquidity check looks at.
+On 22 March 2026 an attacker who had obtained signing privileges for Resolv's mint process made two deposits of 100,000 USDC and minted 80 million USR ([Deloitte Tohmatsu research paper on the website of Japan's Financial Services Agency, case study 7, p. 49](https://www.fsa.go.jp/policy/bgin/ResearchPaper_dtc_20260630_en.pdf)). That was an unauthorized mint, not a burn, and none of the six checks below covers minting yet; one that does is planned for the build period. It shows the wider point: a token's supply can change from the issuer's side, outside anything a price feed or a liquidity check looks at.
 
 Tokenized stocks have an issuer side too, and there the control is by design. Robinhood's prospectus supplement of 9 November 2026 lets the issuer pass on costs in ways that "may include proportionately reducing the number of Products held by such Investors" ([supplement, p. 1](https://cdn.robinhood.com/assets/robinhood/legal/rhj_base_prospectus_supplement_09_november_2026.pdf)). We have not seen it applied.
 
@@ -18,9 +18,13 @@ Lending protocols assume this does not happen. Morpho Blue's interface file stat
 
 Morpho Blue is permissionless, so nothing on-chain enforces this. Anyone can create a market for any token, and curators choose what to list.
 
-The NVDA stock token on Robinhood Chain has `burn(address,uint256)`. At fork block 127,835,253 (2026-12-02), Morpho held 5,067.01 NVDA across 95 positions with collateral, and three of the token's role holders could call `burn` against Morpho's balance.
+The NVDA stock token on Robinhood Chain has `burn(address,uint256)`. At fork block 150,480,131 (2026-12-31), Morpho held 4,947.81 NVDA: 4,931.75 as collateral in 102 positions and 16.01 that people had supplied to lend. Three of the token's role holders could call `burn` against that balance.
 
-On the fork, a 5% burn leaves Morpho 224.51 NVDA short of what its ledger owes depositors. Replayed smallest position first, 94 positions withdraw in full and the last one (3,212.29 NVDA) cannot withdraw in full. A different order changes who is stuck, not the size of the shortfall. Even a 1% burn leaves that position stuck; it is 63.4% of Morpho's NVDA balance.
+On the fork, a 5% burn leaves Morpho 247.33 NVDA short of what it owes (33,784.86 USDG at the market's oracle price). Morpho pays partial withdrawals, so the missing tokens fall on whoever withdraws last: 1 of the 102 positions if the smallest go first, 99 if the largest do. The order changes who is short, not how much is missing.
+
+The list of people who can do this changes too. When we first ran the check, on 2 December, three addresses could mint NVDA tokens. On 31 December eight could: five were added on 7 December, five days after the first check. The same role registry covers 65 of the tokens used as collateral on Morpho on this chain. Of the 237 markets opened against them, 37 had loans outstanding on 31 December, 877,536 USDG in all, and every one of the 37 was opened before the list grew to eight.
+
+Adding operators is ordinary business for an issuer. The point is that an approval describes the list as it was on the day it was given, a Morpho market cannot be changed after it is created, and nothing tells the lender when the list changes.
 
 The burn function is an issuer control behind the token's role registry. This is a capability shown on a fork; we have not scanned the chain for past burns against holders.
 
@@ -38,7 +42,7 @@ The token is not broken. It does what its issuer designed it to do. The gap is t
 ## How it works
 
 1. **Assumption checks (A1 to A6).** [test/checks/AssumptionChecks.sol](test/checks/AssumptionChecks.sol) turns four of Morpho's written token assumptions into checks: A1 balance only decreases on transfer (Morpho Blue IMorpho.sol L108-109), A2 exact amount on transfer (L111-112), A3 no re-entry (L110), and A4 transfers must not revert (L117-120, the liveness section). Two more checks cover issuer capabilities: A5 the share multiplier can go down, and A6 the oracle pause flag is advisory. The checks run against any token and any holder address on a fork.
-2. **Withdrawal replay.** On the fork, a role holder burns 0.1%, 1%, 5% or 10% of Morpho's balance. Every position then withdraws, smallest first, and the report counts who cannot and how many tokens are missing.
+2. **Withdrawal replay.** On the fork, a role holder burns 0.1%, 1%, 5% or 10% of Morpho's balance. Every position then withdraws, smallest first, and the report counts who is paid less than they are owed and how many tokens are missing, including tokens owed to people who supplied them to lend.
 3. **Suggested limits.** [tools/shortweight_f3.py](tools/shortweight_f3.py) computes a suggested supply cap in USDG and a maximum LLTV for a new market. Every number comes with its formula and inputs; anything that cannot be read is reported as Unknown. Method: [docs/supply-cap-method.md](docs/supply-cap-method.md).
 4. **Registry.** [src/ShortweightRegistry.sol](src/ShortweightRegistry.sol) stores each check, counts violations on-chain from the per-assumption results, and keeps a hash of the role holders. `isFresh` returns false once a checker attests a different role-holder hash or the check expires. Someone has to re-run the role lookup and report it; nothing on-chain detects a role change by itself.
 5. **Guarded market creation.** [src/GuardedMarketCreator.sol](src/GuardedMarketCreator.sol) calls Morpho's `createMarket` only when the token has a fresh check, no FAIL, no UNKNOWN on A1 to A3, and an LLTV within the suggested maximum. If the check has no suggested maximum, LLTV is not limited. A token that Morpho does not hold yet gets A1 UNKNOWN (the check needs a holder with a balance), so the guard blocks it.
@@ -46,19 +50,19 @@ The token is not broken. It does what its issuer designed it to do. The gap is t
 
 ### Results
 
-| | NVDA (block 127,835,253) | WETH control (block 127,838,612) |
+| | NVDA (block 150,480,131) | WETH control (block 150,480,880) |
 |---|---|---|
 | Assumptions violated | 1 of 6 (A1 FAIL) | 0 of 6 |
 | A4 / A5 / A6 | WARN / WARN / WARN | PASS / PASS / UNKNOWN |
-| Shortfall after a 5% burn | 224.51 NVDA (35,199.66 USDG) | Not applicable (no burn function) |
-| Positions that cannot withdraw in full after a 5% burn | 1 of 95, 3,212.29 NVDA | Not applicable |
-| Suggested supply cap (example inputs) | 118,125.72 USDG | Unknown |
+| Shortfall after a 5% burn | 247.33 NVDA (33,784.86 USDG) | Not applicable (no burn function) |
+| Positions paid less than owed after a 5% burn | 1 of 102 if the smallest withdraw first, 99 if the largest do | Not applicable |
+| Suggested supply cap (example inputs) | 514,134.92 USDG | Unknown |
 | Maximum LLTV for a new market | 62.5% | Unknown |
 | GuardedMarketCreator on a new market | Blocked (AssumptionsViolated) | Created |
 
-The maximum LLTV of 62.5% equals the LLTV of the existing market that holds the stuck position. After a 5% burn, collateral value is still above borrowing power; the problem is the withdrawal queue.
+The maximum LLTV of 62.5% equals the LLTV of the existing market that holds the largest position. After a 5% burn, collateral value is still above borrowing power; the problem is the withdrawal queue.
 
-NVDA report hash (SHA-256 of the report JSON): `0x59234616e98f8b98991c3ad7890e7a7e8b7392099ec9a12494d41c3dcc0e005f`. Every figure and the command that reproduces it: [docs/sources.md](docs/sources.md).
+NVDA report hash (SHA-256 of the report JSON): `0xf5adf8b880490941663c527d15a5d0490ae4b4b549e0d9d9fcfa1412bc801b86`. Every figure and the command that reproduces it: [docs/sources.md](docs/sources.md).
 
 ## Why Arbitrum
 
@@ -77,12 +81,13 @@ python -I -m unittest discover -s tools/tests -p "test_*.py"   # supply-cap meth
 
 # Re-run the NVDA fork check at the report's block.
 # The public node drops old state after about 11 minutes, so the repo ships Foundry's state cache.
-mkdir -p ~/.foundry/cache/rpc/4663 && cp snapshots/rpc-cache/4663/127835253 ~/.foundry/cache/rpc/4663/
+mkdir -p ~/.foundry/cache/rpc/4663 && cp snapshots/rpc-cache/4663/150480131 ~/.foundry/cache/rpc/4663/
 SW_CONFIG=config/NVDA.json forge test --match-test test_fork_check \
-  --fork-url https://rpc.mainnet.chain.robinhood.com --fork-block-number 127835253 -vv
-python -I tools/build_report.py out-reports/NVDA-127835253.raw.json
+  --fork-url https://rpc.mainnet.chain.robinhood.com --fork-block-number 150480131 -vv
+python -I tools/build_report.py out-reports/NVDA-150480131.raw.json
 
-# Check a new token at a recent block (finish within about 10 minutes)
+# Check a new token at a recent block (finish within about 10 minutes). Markets, positions and role holders are read
+# from chain events, so no API key or indexer is needed; the config takes about 35 seconds.
 python -I tools/make_config.py <token address> <SYMBOL>
 SW_CONFIG=config/<SYMBOL>.json forge test --match-test test_fork_check \
   --fork-url https://rpc.mainnet.chain.robinhood.com --fork-block-number <latest block minus 30> -vv
@@ -100,13 +105,13 @@ On Windows, solc fails when the project path contains non-ASCII characters (`os 
 |---|---|
 | Mutation testing | 8 token variants, 8 of 8 caught ([out-reports/mutation.json](out-reports/mutation.json)) |
 | Foundry tests | 45 passed, 0 failed, 1 skipped (the fork check without `SW_CONFIG`) |
-| Python tests | 32 passed |
+| Python tests | 37 passed |
 | Line coverage of src/ | 100% (97/97) |
 | Branch coverage of src/ | 100% (22/22) |
 | Registry invariants | 3, each 128 runs × depth 32, 0 reverts |
 | Slither 0.11.6 | 0 high, 0 medium, 3 low |
 
-Raw output: [docs/quality.md](docs/quality.md) (re-measured at commit 0569cc8).
+Raw output: [docs/quality.md](docs/quality.md).
 
 ## Roadmap
 
@@ -121,7 +126,8 @@ Raw output: [docs/quality.md](docs/quality.md) (re-measured at commit 0569cc8).
 ## Limitations
 
 - Role holders are read only from the token's `ACCESS_CONTROLLED_REGISTRY`. Owner, proxy admin and bridge gateway rights are not in the list. For WETH, PASS on A1 means no role registry was found.
-- Positions and role holders come from the config query at block 127,830,579 and are re-read at fork block 127,835,253. At the fork block, Morpho's ledger is 28.84 NVDA below its token balance. The cause has not been identified.
+- Positions and role holders come from the config query at block 150,479,850 and are re-read at fork block 150,480,131. At the fork block Morpho holds 0.06 NVDA more than everything it owes; the cause has not been identified.
+- Reports made before 31 December 2026 counted collateral only and missed tokens supplied to lend, so their shortfall is too low. For the 2 December run that was 224.51 NVDA; the missing side was another 28.79. The older report is kept and says so.
 - The registry has a single owner, who adds and removes checkers. Any checker can record a check for any token.
 - Pause and balance-reducing functions are found by name (`pause`, `freeze`, `burn`, `adminBurn`, `burnFrom`, `updateMultiplier`). A function with another name could be missed.
 

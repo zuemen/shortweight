@@ -55,6 +55,7 @@ contract ForkCheckTest is AssumptionChecks {
         bytes32[] privilegedRoleHashes;
         bytes32[] positionMarkets;
         address[] positionUsers;
+        bytes32[] lendingMarkets;
         uint256[] lltvCandidates;
         address whale;
     }
@@ -154,8 +155,18 @@ contract ForkCheckTest is AssumptionChecks {
             '{"symbol":"', cfg.symbol, '","token":"', vm.toString(cfg.token), '","chainId":', vm.toString(block.chainid),
             ',"forkBlock":', vm.toString(block.number), ',"forkTimestamp":', vm.toString(block.timestamp),
             ',"holder":"', vm.toString(cfg.holder), '","holderBalance":"',
-            vm.toString(IERC20Min(cfg.token).balanceOf(cfg.holder)), '","positionsWithCollateral":', _positionCount()
+            vm.toString(IERC20Min(cfg.token).balanceOf(cfg.holder)), '","lendingOwed":"', vm.toString(_lendingOwed()),
+            '","positionsWithCollateral":', _positionCount()
         );
+    }
+
+    /// Tokens Morpho owes to people who supplied this token to lend and that nobody has borrowed yet. Collateral is
+    /// not the only claim on the balance: these suppliers withdraw from the same balance.
+    function _lendingOwed() internal view returns (uint256 owed) {
+        for (uint256 i; i < cfg.lendingMarkets.length; ++i) {
+            (uint128 supplied,, uint128 borrowed,,,) = morpho.market(cfg.lendingMarkets[i]);
+            owed += supplied - borrowed;
+        }
     }
 
     function _positionCount() internal view returns (string memory) {
@@ -204,6 +215,7 @@ contract ForkCheckTest is AssumptionChecks {
         cfg.privilegedRoleHashes = vm.parseJsonBytes32Array(j, ".privilegedRoleHashes");
         cfg.positionMarkets = vm.parseJsonBytes32Array(j, ".positionMarkets");
         cfg.positionUsers = vm.parseJsonAddressArray(j, ".positionUsers");
+        cfg.lendingMarkets = vm.parseJsonBytes32Array(j, ".lendingMarketIds");
         cfg.lltvCandidates = vm.parseJsonUintArray(j, ".lltvCandidates");
         cfg.whale = vm.parseJsonAddress(j, ".usdgWhale");
     }

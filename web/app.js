@@ -120,9 +120,9 @@
         <div><div class="k">Assumptions violated</div>
           <div class="v ${rep.violated ? "fail" : ""}">${num(rep.violated)} <small>/ ${num(rep.assumptionsTotal)}</small></div>
           <div class="n">fork block ${num(rep.forkBlock)}</div></div>
-        <div><div class="k">Positions stuck <button class="info" data-info="pos" aria-label="Source of position counts">ⓘ</button></div>
+        <div><div class="k">Positions paid less than owed <button class="info" data-info="pos" aria-label="Source of position counts">ⓘ</button></div>
           <div class="v ${rep.positionsStuck ? "fail" : ""}">${rep.positionsStuck == null ? "Unknown" : num(rep.positionsStuck)} <small>/ ${rep.positionsTotal == null ? "?" : num(rep.positionsTotal)}</small></div>
-          <div class="n">${rep.burnPct !== null ? `issuer burn of ${fmt(rep.burnPct)}% (scenario)` : "no burn function found"}</div>
+          <div class="n">${rep.burnPct !== null ? `issuer burn of ${fmt(rep.burnPct)}% (scenario), smallest withdraw first${rep.replay && rep.replay.positionsShortLargestFirst != null ? `; ${num(rep.replay.positionsShortLargestFirst)} if the largest go first` : ""}` : "no burn function found"}</div>
           <div class="n" id="info-pos" hidden>${esc(srcOf("positions"))}</div></div>
         <div><div class="k">Shortfall</div>
           <div class="v ${rep.shortfall ? "fail" : ""}">${rep.shortfallUsdg != null ? `${fmt(rep.shortfallUsdg, 0)} <small>USDG</small>` : `<small>${rep.burnPct === null ? "Not applicable" : "Unknown"}</small>`}</div>
@@ -188,17 +188,17 @@
     renderReplay(rep, rep.replay);
   }
 
-  const BASIS_LABEL = { stuck_ledger: "Q_risk = collateral of positions that cannot withdraw", ledger_gap: "Q_risk = ledger minus balance (shortfall)" };
+  const BASIS_LABEL = { stuck_ledger: "Q_risk = collateral of positions that cannot withdraw", ledger_gap: "Q_risk = tokens missing after the burn (shortfall)" };
 
-  // Shortfall per burn scenario: ledger minus Morpho's balance after the burn, independent of withdrawal order
+  // Shortfall per burn scenario: everything Morpho owes in this token minus its balance after the burn, independent of withdrawal order
   function shortfallTable(rep) {
     if (!rep.replays || !rep.replays.length) return "";
     const sym = esc(rep.tokenSymbol);
     const rows = rep.replays.map((r) => `<tr><td class="mono">${fmt(r.burnPct)}%</td><td class="mono">${num(r.positionsStuck)} / ${num(r.positionsTotal)}</td>
       <td class="mono">${fmt(r.shortfall, 6)} ${sym}</td><td class="mono">${r.shortfallUsdg == null ? "Unknown" : `${fmt(r.shortfallUsdg)} USDG`}</td></tr>`).join("");
-    return `<div class="tbl-wrap"><table class="shortfall"><thead><tr><th>Burn</th><th>Stuck</th><th>Shortfall</th><th>Shortfall (USDG)</th></tr></thead>
+    return `<div class="tbl-wrap"><table class="shortfall"><thead><tr><th>Burn</th><th>Positions paid less</th><th>Shortfall</th><th>Shortfall (USDG)</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-      <p class="section-note">Shortfall = Morpho's ledger minus its balance after the burn. When it is above zero, whoever withdraws last cannot withdraw in full. The order of withdrawals decides who that is, not how much is missing. USDG values use the market oracle price.</p>`;
+      <p class="section-note">Shortfall = what Morpho owes minus its balance after the burn. It owes collateral back to borrowers${rep.lendingOwed ? ` and ${fmt(rep.lendingOwed)} ${sym} to people who supplied it to lend` : ""}. When the shortfall is above zero, whoever withdraws last is paid less than they are owed. The order of withdrawals decides who that is, not how much is missing. The replay withdraws collateral only, so a small shortfall can fall on lenders and leave every position whole. USDG values use the market oracle price.</p>`;
   }
 
   // Which term set V_risk, and the cap under the other Q_risk basis (comparison only)
@@ -230,7 +230,7 @@
     const max = Math.max(...rp.positions.map((p) => p.collateral));
     host.innerHTML = `
       <div class="scen"><span class="label-inline">Burn scenario</span>${scen}</div>
-      <p class="section-note mono">Morpho ledger ${fmt(rp.ledger)} ${sym} · balance ${fmt(rp.balanceBefore)} → ${fmt(rp.balanceAfterBurn)} after burning ${fmt(rp.burned)} ${sym} · positions withdraw smallest first · shortfall ${fmt(rp.shortfall, 6)} ${sym}${rp.shortfallUsdg == null ? "" : ` (${fmt(rp.shortfallUsdg)} USDG)`}</p>
+      <p class="section-note mono">Morpho owes ${fmt(rp.ledger + (rep.lendingOwed || 0))} ${sym} · balance ${fmt(rp.balanceBefore)} → ${fmt(rp.balanceAfterBurn)} after burning ${fmt(rp.burned)} ${sym} · positions withdraw smallest first · shortfall ${fmt(rp.shortfall, 6)} ${sym}${rp.shortfallUsdg == null ? "" : ` (${fmt(rp.shortfallUsdg)} USDG)`}</p>
       <div class="grid" id="cells">${rp.positions.map((p, i) =>
         `<span class="cell" data-i="${i}" style="width:${Math.round(8 + Math.sqrt(Number(p.collateral) / max) * 56)}px" aria-label="Position ${i + 1}, ${fmt(p.collateral)} ${sym}: pending"></span>`).join("")}</div>
       <p class="counter" id="counter" aria-live="polite"></p>
@@ -256,8 +256,8 @@
 
     const finalText = () =>
       rp.positionsStuck
-        ? `${Number(rp.positionsStuck)} of ${Number(rp.positionsTotal)} positions cannot withdraw · ${fmt(rp.stuckAmount)} ${rep.tokenSymbol}`
-        : `All ${Number(rp.positionsTotal)} positions can withdraw`;
+        ? `${Number(rp.positionsStuck)} of ${Number(rp.positionsTotal)} positions cannot withdraw in full · ${fmt(rp.shortfall)} ${rep.tokenSymbol} missing`
+        : `All ${Number(rp.positionsTotal)} positions can withdraw${rp.shortfall ? ` · ${fmt(rp.shortfall)} ${rep.tokenSymbol} missing for lenders` : ""}`;
     const paint = (i) => {
       const p = rp.positions[i];
       cells[i].classList.add(p.withdrawn ? "ok" : "stuck");
@@ -275,9 +275,9 @@
     };
     const finish = () => { $("#final").textContent = finalText(); $("#final").classList.toggle("fail", rp.positionsStuck > 0); };
     const setChart = (k) => {
-      let led = rp.ledger, bal = rp.balanceAfterBurn;
+      let led = rp.ledger + (rep.lendingOwed || 0), bal = rp.balanceAfterBurn;
       for (let j = 0; j < k; j++) if (rp.positions[seq[j]].withdrawn) { led -= rp.positions[seq[j]].collateral; bal -= rp.positions[seq[j]].collateral; }
-      const full = Math.max(rp.ledger, rp.balanceBefore);
+      const full = Math.max(rp.ledger + (rep.lendingOwed || 0), rp.balanceBefore);
       const w = (v) => `${(Math.max(v, 0) / full) * 100}%`;
       $("#barLedger").style.width = w(led);
       $("#barBal").style.width = w(Math.min(bal, led));
@@ -310,7 +310,7 @@
   // Ledger vs actual balance: two bars scaled to the pre-burn ledger, shortfall hatched; both shrink as positions withdraw
   function chartSvg(rp) {
     return `<div class="bars" aria-label="Ledger versus actual balance during the replay">
-      <div class="bar-row"><span class="bar-k">Owed to remaining positions</span><span class="bar-track"><span class="bar-fill ledger" id="barLedger"></span></span><span class="bar-v mono" id="barLedgerV"></span></div>
+      <div class="bar-row"><span class="bar-k">Still owed</span><span class="bar-track"><span class="bar-fill ledger" id="barLedger"></span></span><span class="bar-v mono" id="barLedgerV"></span></div>
       <div class="bar-row"><span class="bar-k">Actual balance left</span><span class="bar-track"><span class="bar-fill bal" id="barBal"></span><span class="bar-gap" id="barGap"></span></span><span class="bar-v mono" id="barBalV"></span></div>
       <p class="bar-short mono" id="barShort"></p>
     </div>`;
@@ -333,7 +333,7 @@
       <p class="reg-meta mono">ShortweightRegistry ${esc(reg.registry)} · ${esc(reg.network)} · freshness window ${num(Number(reg.maxAgeSeconds) / 86400)} days</p>
       <p class="section-note">${esc(reg.note)}</p>
       <div class="tbl-wrap"><table class="reg">
-        <thead><tr><th>Recorded (UTC)</th><th>Token</th><th>Fork block</th><th>Violated</th><th>Stuck</th><th class="hide-sm">Report hash</th><th class="hide-sm">Tx</th><th>Status</th></tr></thead>
+        <thead><tr><th>Recorded (UTC)</th><th>Token</th><th>Fork block</th><th>Violated</th><th>Paid less</th><th class="hide-sm">Report hash</th><th class="hide-sm">Tx</th><th>Status</th></tr></thead>
         <tbody>${rows.map((r, i) => {
           const prev = rows.slice(0, i).reverse().find((p) => p.token === r.token);
           const ch = (k) => (prev && prev[k] !== r[k] ? "changed" : "");

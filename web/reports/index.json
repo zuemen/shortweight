@@ -7,7 +7,16 @@
    "forkBlock": 127835253,
    "forkTimestampUtc": "2026-12-02T02:47:11Z",
    "violated": 1,
-   "reportHash": "0x59234616e98f8b98991c3ad7890e7a7e8b7392099ec9a12494d41c3dcc0e005f"
+   "reportHash": "0x8abd80a9dc63cecd71bb3019974c3d0d10791b2edc37e5d9c88349b026424363"
+  },
+  {
+   "file": "NVDA-150480131.json",
+   "token": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+   "tokenSymbol": "NVDA",
+   "forkBlock": 150480131,
+   "forkTimestampUtc": "2026-12-31T12:31:38Z",
+   "violated": 1,
+   "reportHash": "0xf5adf8b880490941663c527d15a5d0490ae4b4b549e0d9d9fcfa1412bc801b86"
   },
   {
    "file": "WETH-127838612.json",
@@ -16,7 +25,16 @@
    "forkBlock": 127838612,
    "forkTimestampUtc": "2026-12-02T02:52:49Z",
    "violated": 0,
-   "reportHash": "0x171caffd1cd0f6462cde1686e2ba9bcee727b8f02160f052944ce2f425037b0e"
+   "reportHash": "0xfdea40af8e9bccd0a34420ae1746081d198d069b7925870d3dbe297dfcfbd891"
+  },
+  {
+   "file": "WETH-150480880.json",
+   "token": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+   "tokenSymbol": "WETH",
+   "forkBlock": 150480880,
+   "forkTimestampUtc": "2026-12-31T12:33:11Z",
+   "violated": 0,
+   "reportHash": "0x822b2275d64ba9433ccfaad23837ebf15f65e6ee3d18f976faedfa1b65b55239"
   }
  ]
 }

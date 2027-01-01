@@ -77,6 +77,10 @@ def main() -> int:
                 "reportHash": rep["reportHash"], "roleHoldersHash": rep["roleHoldersHash"],
                 "txHash": tx["transactionHash"], "isFresh": fresh == "true", "report": r["file"],
             })
+        # The registry answers isFresh for a token's latest check only, so an earlier check of the same token is not fresh
+        latest = {r["token"]: i for i, r in enumerate(rows)}
+        for i, r in enumerate(rows):
+            r["isFresh"] = r["isFresh"] and latest[r["token"]] == i
         registry = {
             "network": "local anvil (chain 31337)",
             "registry": reg, "deployTx": dep.get("transactionHash"), "maxAgeSeconds": MAX_AGE,
