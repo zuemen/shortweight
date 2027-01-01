@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 RPC = "https://rpc.mainnet.chain.robinhood.com"  # Robinhood Chain public node (chain ID 4663)
-MORPHO = "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010"  # Morpho Blue (on-chain fact list C-18)
+MORPHO = "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010"  # Morpho Blue on Robinhood Chain
 # Large USDG holder used to repay borrowers on the local fork (found during research on 2026-11-11; only impersonated
 # on the local fork; the test falls back to deal() if its balance is too low)
 USDG_WHALE = "0xf70da97812cb96acdf810712aa562db8dfa3dbef"

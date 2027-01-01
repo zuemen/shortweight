@@ -22,7 +22,7 @@ The NVDA stock token on Robinhood Chain has `burn(address,uint256)`. At fork blo
 
 On the fork, a 5% burn leaves Morpho 247.33 NVDA short of what it owes (33,784.86 USDG at the market's oracle price). Morpho pays partial withdrawals, so the missing tokens fall on whoever withdraws last: 1 of the 102 positions if the smallest go first, 99 if the largest do. The order changes who is short, not how much is missing.
 
-The list of people who can do this changes too. When we first ran the check, on 2 December, three addresses could mint NVDA tokens. On 31 December eight could: five were added on 7 December, five days after the first check. The same role registry covers 65 of the tokens used as collateral on Morpho on this chain. Of the 237 markets opened against them, 37 had loans outstanding on 31 December, 877,536 USDG in all, and every one of the 37 was opened before the list grew to eight.
+The list of people who can do this changes too. When we first ran the check, on 2 December, three addresses held the role that mints NVDA tokens. On 31 December eight did: five were added on 7 December, five days after the first check. The same role registry covers 65 of the tokens used as collateral on Morpho on this chain. Of the 237 markets opened against them, 37 had loans outstanding on 31 December, 877,536 USDG in all, and every one of the 37 was opened before the list grew to eight.
 
 Adding operators is ordinary business for an issuer. The point is that an approval describes the list as it was on the day it was given, a Morpho market cannot be changed after it is created, and nothing tells the lender when the list changes.
 
@@ -43,7 +43,7 @@ The token is not broken. It does what its issuer designed it to do. The gap is t
 
 1. **Assumption checks (A1 to A6).** [test/checks/AssumptionChecks.sol](test/checks/AssumptionChecks.sol) turns four of Morpho's written token assumptions into checks: A1 balance only decreases on transfer (Morpho Blue IMorpho.sol L108-109), A2 exact amount on transfer (L111-112), A3 no re-entry (L110), and A4 transfers must not revert (L117-120, the liveness section). Two more checks cover issuer capabilities: A5 the share multiplier can go down, and A6 the oracle pause flag is advisory. The checks run against any token and any holder address on a fork.
 2. **Withdrawal replay.** On the fork, a role holder burns 0.1%, 1%, 5% or 10% of Morpho's balance. Every position then withdraws, smallest first, and the report counts who is paid less than they are owed and how many tokens are missing, including tokens owed to people who supplied them to lend.
-3. **Suggested limits.** [tools/shortweight_f3.py](tools/shortweight_f3.py) computes a suggested supply cap in USDG and a maximum LLTV for a new market. Every number comes with its formula and inputs; anything that cannot be read is reported as Unknown. Method: [docs/supply-cap-method.md](docs/supply-cap-method.md).
+3. **Suggested limits.** [tools/shortweight_f3.py](tools/shortweight_f3.py) computes a what-if supply cap in USDG and a maximum LLTV for a new market. Every number comes with its formula and inputs; anything that cannot be read is reported as Unknown. Method: [docs/supply-cap-method.md](docs/supply-cap-method.md).
 4. **Registry.** [src/ShortweightRegistry.sol](src/ShortweightRegistry.sol) stores each check, counts violations on-chain from the per-assumption results, and keeps a hash of the role holders. `isFresh` returns false once a checker attests a different role-holder hash or the check expires. Someone has to re-run the role lookup and report it; nothing on-chain detects a role change by itself.
 5. **Guarded market creation.** [src/GuardedMarketCreator.sol](src/GuardedMarketCreator.sol) calls Morpho's `createMarket` only when the token has a fresh check, no FAIL, no UNKNOWN on A1 to A3, and an LLTV within the suggested maximum. If the check has no suggested maximum, LLTV is not limited. A token that Morpho does not hold yet gets A1 UNKNOWN (the check needs a holder with a balance), so the guard blocks it.
 6. **Report page.** [web/](web/) reads the precomputed report JSON and shows three views: Check, Report and Registry.
@@ -56,9 +56,10 @@ The token is not broken. It does what its issuer designed it to do. The gap is t
 | A4 / A5 / A6 | WARN / WARN / WARN | PASS / PASS / UNKNOWN |
 | Shortfall after a 5% burn | 247.33 NVDA (33,784.86 USDG) | Not applicable (no burn function) |
 | Positions paid less than owed after a 5% burn | 1 of 102 if the smallest withdraw first, 99 if the largest do | Not applicable |
-| Suggested supply cap (example inputs) | 514,134.92 USDG | Unknown |
 | Maximum LLTV for a new market | 62.5% | Unknown |
 | GuardedMarketCreator on a new market | Blocked (AssumptionsViolated) | Created |
+
+A supply cap is not in this table on purpose. It depends on what a lender counts as lost, and the two ways we compute give 127,901.21 and 514,134.92 USDG from the same block and the same example inputs. Neither is advice to list: this token fails A1, and the guard blocks a new market for it. Both, with every input: [docs/supply-cap-method.md](docs/supply-cap-method.md).
 
 The maximum LLTV of 62.5% equals the LLTV of the existing market that holds the largest position. After a 5% burn, collateral value is still above borrowing power; the problem is the withdrawal queue.
 
