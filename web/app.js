@@ -149,9 +149,9 @@
       ${shortfallTable(rep)}
       <div id="replay"></div>
 
-      <h2>Recommendation</h2>
+      <h2>Limits, if a market is opened anyway</h2>
       <div class="recs">
-        <div class="rec"><div class="k label">Suggested supply cap (example inputs)</div>
+        <div class="rec"><div class="k label">What-if supply cap (example inputs)</div>
           <div class="rv">${rep.supplyCapUsdg !== null ? `${fmt(rep.supplyCapUsdg)} USDG` : "Unknown"}</div>
           <div class="f">${rep.supplyCapUsdg !== null ? `${esc(rep.supplyCapFormula)}<br>Q_risk × P = ${fmt(Number(rep.supplyCapInputs.Q_riskTimesP) / 1e6)} USDG · B_aff = ${fmt(Number(rep.supplyCapInputs.B_aff) / 1e6)} USDG · S_aff = ${fmt(Number(rep.supplyCapInputs.S_aff) / 1e6)} USDG · k ≈ ${fmt(rep.supplyCapInputs.k, 4)} · b = ${esc(rep.assumptionValues.b)} · A = ${fmt(rep.assumptionValues.aUsdg)} USDG (user input)` : esc(rep.supplyCapReason)}</div>
           ${capBasisNote(rep)}</div>
@@ -212,9 +212,10 @@
       : rep.supplyCapBoundBy === "Q_risk" ? "V_risk is set by Q_risk × P." : "";
     const o = other ? by[other] : null;
     const cmp = o
-      ? `Comparison, not the recommendation: with ${esc(BASIS_LABEL[other] || other)}, k ≈ ${fmt(o.k, 4)} and the cap would be ${o.supplyCapUsdg !== null ? `${fmt(o.supplyCapUsdg)} USDG` : `Unknown (${esc(o.reason)})`}.`
+      ? `Counted the other way, with ${esc(BASIS_LABEL[other] || other)}, k ≈ ${fmt(o.k, 4)} and the cap would be ${o.supplyCapUsdg !== null ? `${fmt(o.supplyCapUsdg)} USDG` : `Unknown (${esc(o.reason)})`}.`
       : "";
-    return `<div class="f">Basis: ${esc(BASIS_LABEL[basis] || basis)}. ${bound}</div>${cmp ? `<div class="f">${cmp}</div>` : ""}`;
+    const fails = rep.guardDemo && !rep.guardDemo.created ? '<div class="f"><b>Not advice to list.</b> This token failed a check, and the guard blocks a new market for it.</div>' : "";
+    return `${fails}<div class="f">Basis: ${esc(BASIS_LABEL[basis] || basis)}. ${bound}</div>${cmp ? `<div class="f">${cmp}</div>` : ""}`;
   }
 
   function renderReplay(rep, rp) {

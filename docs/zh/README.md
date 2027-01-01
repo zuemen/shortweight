@@ -24,7 +24,7 @@ Robinhood Chain 上的 NVDA 股票代幣有 `burn(address,uint256)`。在分叉�
 
 在分叉上扣 5% 後，Morpho 比它欠的少 247.33 NVDA（照市場預言機價格是 33,784.86 USDG）。Morpho 准許只領一部分，所以少掉的由最後領的人承擔：小的先領是 102 個部位裡的 1 個，大的先領是 99 個。順序只決定誰少拿，不影響少多少。
 
-能做這件事的名單也會變。12 月 2 日第一次檢查時，能鑄造 NVDA 代幣的地址有 3 個；12 月 31 日是 8 個，多的 5 個在 12 月 7 日加入，離第一次檢查只有五天。這條鏈上 Morpho 收過的擔保品代幣裡，有 65 種共用同一份權限登記。這些代幣開過 237 個市場，12 月 31 日還有人在借錢的有 37 個（合計 877,536 USDG），全部是在名單變成 8 個之前開的。發行方加人是正常營運；重點是，核准講的是給核准那天的名單，Morpho 的市場開了就不能改，而名單變了沒有任何機制告訴出借人。
+能做這件事的名單也會變。12 月 2 日第一次檢查時，持有 NVDA 代幣鑄造角色的地址有 3 個；12 月 31 日是 8 個，多的 5 個在 12 月 7 日加入，離第一次檢查只有五天。這條鏈上 Morpho 收過的擔保品代幣裡，有 65 種共用同一份權限登記。這些代幣開過 237 個市場，12 月 31 日還有人在借錢的有 37 個（合計 877,536 USDG），全部是在名單變成 8 個之前開的。發行方加人是正常營運；重點是，核准講的是給核准那天的名單，Morpho 的市場開了就不能改，而名單變了沒有任何機制告訴出借人。
 
 這是分叉上示範的能力；我們沒有掃描鏈上過去是否有對持有人的 burn。
 
@@ -32,7 +32,7 @@ Robinhood Chain 上的 NVDA 股票代幣有 `burn(address,uint256)`。在分叉�
 
 1. 假設檢查（A1～A6）：`test/checks/AssumptionChecks.sol` 把 Morpho 寫的四條代幣假設寫成檢查：A1 餘額只因轉帳減少（IMorpho.sol L108-109）、A2 轉多少到多少（L111-112）、A3 轉帳不回呼（L110）、A4 轉帳不可 revert（L117-120，liveness 段）；另兩條看發行人能力：A5 乘數可往下調、A6 報價暫停旗標只是建議性質。可對任何代幣、任何保管地址在分叉上執行。
 2. 擠兌重播：在分叉上由權限持有者扣 0.1%、1%、5%、10%，所有部位由小到大提領，數誰拿到的比該拿的少、一共少幾顆（包含欠出借人的）。
-3. 建議上限：`tools/shortweight_f3.py` 算建議 supply cap（USDG）與新市場的最高 LLTV，每個數字附算式；讀不到就寫 Unknown。算法見 [docs/supply-cap-method.md](../supply-cap-method.md)。
+3. 試算上限：`tools/shortweight_f3.py` 試算 supply cap（USDG）與新市場的最高 LLTV，每個數字附算式；讀不到就寫 Unknown。算法見 [docs/supply-cap-method.md](../supply-cap-method.md)。
 4. 登錄合約：`src/ShortweightRegistry.sol` 記錄每次體檢，違反條數由合約從逐條結果數出，並存權限名單雜湊；有 checker 回報不同的名單雜湊或體檢過期時 `isFresh` 回 false。名單要有人重查並回報，鏈上不會自己偵測角色變動。
 5. 建市場前先查：`src/GuardedMarketCreator.sol` 只在代幣有未過期、沒有 FAIL、LLTV 不超過建議值的體檢時才呼叫 Morpho 的 `createMarket`。
 6. 報告頁：`web/` 讀預先算好的報告 JSON，分 Check、Report、Registry 三頁。
@@ -45,9 +45,10 @@ Robinhood Chain 上的 NVDA 股票代幣有 `burn(address,uint256)`。在分叉�
 | A4／A5／A6 | WARN／WARN／WARN | PASS／PASS／UNKNOWN |
 | 扣 5% 後的缺口 | 247.33 NVDA（33,784.86 USDG） | 不適用（沒有扣量函式） |
 | 扣 5% 後少拿的部位 | 小的先領 1／102，大的先領 99／102 | 不適用 |
-| 建議 supply cap（示範輸入值） | 514,134.92 USDG | Unknown |
 | 新市場最高 LLTV | 62.5% | Unknown |
 | GuardedMarketCreator 建新市場 | 擋下（AssumptionsViolated） | 建立成功 |
+
+表裡刻意不放 supply cap：它看出借人把什麼算成損失，同一個區塊、同一組示範輸入，兩種算法是 127,901.21 與 514,134.92 USDG。兩個都不是上架建議：這個代幣 A1 沒過，守門合約會擋下新市場。
 
 每個數字與重跑指令見 [docs/sources.md](../sources.md)。
 
