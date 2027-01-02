@@ -6,9 +6,17 @@ Built for the Arbitrum Open House São Paulo Online Buildathon. Chinese version:
 
 ## The problem
 
-On 22 March 2026 an attacker who had obtained signing privileges for Resolv's mint process made two deposits of 100,000 USDC and minted 80 million USR ([Deloitte Tohmatsu research paper on the website of Japan's Financial Services Agency, case study 7, p. 49](https://www.fsa.go.jp/policy/bgin/ResearchPaper_dtc_20260630_en.pdf)). That was an unauthorized mint, not a burn, and none of the six checks below covers minting yet; one that does is planned for the build period. It shows the wider point: a token's supply can change from the issuer's side, outside anything a price feed or a liquidity check looks at.
+An approval has no expiry date. The list of addresses that can burn the collateral does change, and nothing tells the lender.
 
-Tokenized stocks have an issuer side too, and there the control is by design. Robinhood's prospectus supplement of 9 November 2026 lets the issuer pass on costs in ways that "may include proportionately reducing the number of Products held by such Investors" ([supplement, p. 1](https://cdn.robinhood.com/assets/robinhood/legal/rhj_base_prospectus_supplement_09_november_2026.pdf)). We have not seen it applied.
+| | |
+|---|---|
+| **1 → 3** | addresses holding the role behind `burn` on Robinhood Chain's NVDA stock token. One until 22 October 2026, two from then, three since 10 November |
+| **247.33 NVDA** | missing from Morpho if one of them burns 5% of what it holds (33,784.86 USDG, shown on a fork) |
+| **30 of 37** | Morpho markets with loans outstanding that were opened when only one address held that role |
+
+Sources and dates: [docs/sources.md](docs/sources.md). We have not seen this power used against a lender, and we have not scanned the chain for it.
+
+For tokenized stocks the control is by design. Robinhood's prospectus supplement of 9 November 2026 lets the issuer pass on costs in ways that "may include proportionately reducing the number of Products held by such Investors" ([supplement, p. 1](https://cdn.robinhood.com/assets/robinhood/legal/rhj_base_prospectus_supplement_09_november_2026.pdf)). We have not seen it applied.
 
 Lending protocols assume this does not happen. Morpho Blue's interface file states what a collateral token must do:
 
@@ -22,7 +30,7 @@ The NVDA stock token on Robinhood Chain has `burn(address,uint256)`. At fork blo
 
 On the fork, a 5% burn leaves Morpho 247.33 NVDA short of what it owes (33,784.86 USDG at the market's oracle price). Morpho pays partial withdrawals, so the missing tokens fall on whoever withdraws last: 1 of the 102 positions if the smallest go first, 99 if the largest do. The order changes who is short, not how much is missing.
 
-The list of people who can do this changes too. When we first ran the check, on 2 December, three addresses held the role that mints NVDA tokens. On 31 December eight did: five were added on 7 December, five days after the first check. The same role registry covers 65 of the tokens used as collateral on Morpho on this chain. Of the 237 markets opened against them, 37 had loans outstanding on 31 December, 877,536 USDG in all, and every one of the 37 was opened before the list grew to eight.
+The list of people who can do this changes too. The role behind `burn` had one holder from 21 May 2026, a second from 22 October and a third from 10 November. The same role registry covers 65 of the tokens used as collateral on Morpho on this chain. Of the 237 markets opened against them, 37 had loans outstanding on 31 December, 877,536 USDG in all; 30 of the 37 were opened while one address held the role. The list of addresses that can mint moved as well, from three to eight on 7 December, five days after our first check. None of the six checks below covers minting.
 
 Adding operators is ordinary business for an issuer. The point is that an approval describes the list as it was on the day it was given, a Morpho market cannot be changed after it is created, and nothing tells the lender when the list changes.
 
@@ -71,7 +79,7 @@ NVDA report hash (SHA-256 of the report JSON): `0xf5adf8b880490941663c527d15a5d0
 - **Stock tokens have issuer controls that ordinary ERC-20 tokens do not.** Each stock token exposes `uiMultiplier()` and an oracle pause flag ([stock tokens](https://docs.robinhood.com/chain/stock-tokens), [oracles and price feeds](https://docs.robinhood.com/chain/oracles-and-price-feeds)). A5 shows a role holder lowering the multiplier on the fork; A6 shows the oracle pause flag being switched on. Role holders are read from each token's `ACCESS_CONTROLLED_REGISTRY` ([tools/make_config.py](tools/make_config.py)).
 - **Morpho Blue already lists these tokens on Robinhood Chain.** NVDA alone is collateral in 20 Morpho markets on chain 4663. The checks read positions, LLTVs and oracle prices from the live Morpho deployment at the fork block.
 - **USDG.** Paxos issues USDG on Arbitrum One and Robinhood Chain ([Global Dollar](https://globaldollar.com/global-dollar)). The affected NVDA markets lend USDG, so supply caps and exposures are priced in USDG ([tools/build_report.py](tools/build_report.py)), and the registry stores `supplyCapUsdg` on-chain.
-- **Deployment targets: Arbitrum Sepolia and Robinhood Chain testnet.** Not deployed yet; planned for the build period. The contracts are plain Solidity and run on any Arbitrum chain. Both testnets have an official USDG deployment ([Paxos USDG testnet addresses](https://docs.paxos.com/guides/stablecoin/usdg/testnet)).
+- **Deployment targets: Arbitrum Sepolia and Robinhood Chain testnet.** Not deployed yet; planned for the build period, with the steps in [docs/deploy.md](docs/deploy.md). Morpho Blue has no code at its usual address on either testnet (read 2 January 2027), so a demo there needs a labelled stand-in. The contracts are plain Solidity and run on any Arbitrum chain. Both testnets have an official USDG deployment ([Paxos USDG testnet addresses](https://docs.paxos.com/guides/stablecoin/usdg/testnet)).
 
 ## How to reproduce
 
@@ -126,6 +134,7 @@ Raw output: [docs/quality.md](docs/quality.md).
 
 ## Limitations
 
+- **The guard does not yet act on a changed list for a token like NVDA.** It refuses any token with a FAIL, and NVDA fails A1 on any day, so the answer is the same before and after the list changes. A changed list makes a difference today only for a token that passes: its check stops being fresh once a checker reports the new list. Letting a curator accept a known list, and refusing when that list changes, is not built.
 - Role holders are read only from the token's `ACCESS_CONTROLLED_REGISTRY`. Owner, proxy admin and bridge gateway rights are not in the list. For WETH, PASS on A1 means no role registry was found.
 - Positions and role holders come from the config query at block 150,479,850 and are re-read at fork block 150,480,131. At the fork block Morpho holds 0.06 NVDA more than everything it owes; the cause has not been identified.
 - Reports made before 31 December 2026 counted collateral only and missed tokens supplied to lend, so their shortfall is too low. For the 2 December run that was 224.51 NVDA; the missing side was another 28.79. The older report is kept and says so.
@@ -138,7 +147,7 @@ The terms allow existing work that is extended during the buildathon. The reposi
 
 Existing before the buildathon: the assumption checks, the withdrawal replay, the supply-cap method, both contracts, and the report page. Fork research done before the repository existed is not included here.
 
-Planned for the build period: public deployment with verified source on Arbitrum Sepolia and Robinhood Chain testnet, a guarded market demo that references the official testnet USDG, L2 block numbers from ArbSys in the registry, and a comparison of each stock token's Chainlink feed with the Morpho market oracle.
+Planned for the build period (the final scope is set before it opens): public deployment with verified source on Arbitrum Sepolia and Robinhood Chain testnet, a guarded market demo that references the official testnet USDG, L2 block numbers from ArbSys in the registry, and a comparison of each stock token's Chainlink feed with the Morpho market oracle.
 
 ## Credits and license
 

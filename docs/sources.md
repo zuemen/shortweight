@@ -67,6 +67,8 @@ Method for the supply cap and LLTV: [supply-cap-method.md](supply-cap-method.md)
 
 | Figure | Value | Source |
 |---|---|---|
+| BURNER_ROLE holders over time | 1 from 2026-05-21, 2 from 2026-10-22 19:44 UTC, 3 from 2026-11-10 21:33 UTC; no change since, read 2 January 2027 | `RoleGranted` and `RoleRevoked` events; a fourth address holds the separate ADMIN_BURNER_ROLE behind `adminBurn`, since 21 May; every change to BURNER_ROLE with its transaction in [web/role-history.json](../web/role-history.json) |
+| Markets with loans opened while one address held BURNER_ROLE | 30 of 37 | The 30 opened with one MINTER_ROLE holder (two rows below). Both second holders were added on 22 October within four minutes, and one-holder periods of MINTER_ROLE all lie before that and after the first BURNER_ROLE grant |
 | MINTER_ROLE holders on 2 December | 3 | `roles` in `out-reports/NVDA-127835253.raw.json` |
 | MINTER_ROLE holders on 31 December | 8; the 3 above and 5 more | `roles` in `out-reports/NVDA-150480131.raw.json` |
 | When the five were added | 2026-12-07 23:14 to 23:15 UTC, blocks 132,625,640 to 132,626,140 | `RoleGranted` events on the registry 0xe10b…1b00, first [0x106a…6003](https://robinhoodchain.blockscout.com/tx/0x106aefe31df100cc0f4390576df8f82da4d2eb32cbb70afc55de404b76896003) |

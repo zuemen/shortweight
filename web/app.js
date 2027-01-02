@@ -356,6 +356,27 @@
     });
   }
 
+  // ---------------------------------------------------------------- first screen
+  /** Three figures on top of the Check view: who can burn, what one burn leaves missing, and how many open markets are older than the list. */
+  async function renderFacts() {
+    const id = defaultReport();
+    if (!id) return;
+    const [hist, rep] = await Promise.all([getJSON("role-history.json"), getJSON(`reports/${id}.json`)]);
+    const day = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const list = hist.changes, last = list[list.length - 1], m = hist.marketsWithLoans, sym = esc(rep.tokenSymbol);
+    $("#facts").innerHTML = `
+      <div><div class="k">Addresses holding ${sym}'s burn role</div>
+        <div class="v">${num(list[0].holders)} → ${num(last.holders)}</div>
+        <div class="n">1 on ${esc(day(list[0].at))}, ${num(last.holders)} since ${esc(day(last.at))}</div></div>
+      <div><div class="k">Missing if one of them burns ${fmt(rep.burnPct)}%</div>
+        <div class="v fail">${fmt(rep.shortfall)} <small>${sym}</small></div>
+        <div class="n">${fmt(rep.shortfallUsdg, 0)} USDG that Morpho would owe and not have. Shown on a fork; we have not seen it happen</div></div>
+      <div><div class="k">Loan markets opened under the old list</div>
+        <div class="v">${num(m.openedWithOneHolder)} <small>/ ${num(m.total)}</small></div>
+        <div class="n">opened while 1 address held the role; every token that shares the list, ${esc(day(m.readAtUtc))}</div></div>`;
+    $("#facts").hidden = false;
+  }
+
   // ---------------------------------------------------------------- start
   async function start() {
     try { state.index = (await getJSON("reports/index.json")).reports; } catch { state.index = []; }
@@ -367,6 +388,7 @@
     }));
     window.addEventListener("hashchange", route);
     route();
+    renderFacts().catch(() => {}); // without these files the check below still works
   }
   start();
 })();

@@ -57,6 +57,7 @@ a { color: var(--pass); }
 main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 48px; }
 .page-title { font-size: 24px; line-height: 1.3; font-weight: 600; margin: 0 0 8px; }
 .lede { color: var(--ink-2); max-width: 64ch; margin: 0 0 28px; }
+.check-title { margin: 32px 0 14px; }
 .label, .label-inline { font-size: 13px; color: var(--muted); }
 .label { display: block; margin-bottom: 6px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
