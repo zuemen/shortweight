@@ -1,0 +1,40 @@
+{
+ "what": "Every change to the BURNER_ROLE list of the role registry that the NVDA stock token shares with 64 other tokens used as collateral on Morpho",
+ "chainId": 4663,
+ "registry": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+ "role": "BURNER_ROLE",
+ "readToBlock": 151615738,
+ "readOn": "2027-01-02",
+ "changes": [
+  {
+   "at": "2026-05-21T23:11:50Z",
+   "change": "granted",
+   "holder": "0x6e40b50a40c1db42a85a0e8fe8ff7d9cbfc2d8c1",
+   "holders": 1,
+   "block": 7820,
+   "tx": "0x9777426177f407dd0ff88a072b29a2b7aeffb52a659af919a72d07a173ba5c17"
+  },
+  {
+   "at": "2026-10-22T19:44:43Z",
+   "change": "granted",
+   "holder": "0x13643b89b19245201b29d556edde5cf18f749c08",
+   "holders": 2,
+   "block": 95363462,
+   "tx": "0x35867d73c0148dd45fc2df598134d4f117be761ccd592e8a5789543fc62b786b"
+  },
+  {
+   "at": "2026-11-10T21:33:06Z",
+   "change": "granted",
+   "holder": "0x23e56dfe325da9de90f6e2b1e6f3f5cff76e34c8",
+   "holders": 3,
+   "block": 111198347,
+   "tx": "0x90386b2ce9154a6f68f65be96835462573be5e886813ea757ed6f10c29f607e4"
+  }
+ ],
+ "marketsWithLoans": {
+  "total": 37,
+  "openedWithOneHolder": 30,
+  "readAtUtc": "2026-12-31T12:59:00Z",
+  "source": "docs/sources.md, The role list between the two runs"
+ }
+}

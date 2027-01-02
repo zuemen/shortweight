@@ -26,8 +26,10 @@
 <main>
   <!-- Check -->
   <section id="view-check" class="view" hidden>
-    <h1 class="page-title">Check a token before listing it as collateral</h1>
-    <p class="lede">Runs Morpho Blue's own token assumptions against a token's code and role holders on a fork of Robinhood Chain, an Arbitrum chain.</p>
+    <h1 class="page-title">You approved this token once. Who can burn it has changed since.</h1>
+    <p class="lede">An approval has no expiry date, and a Morpho market cannot be changed after it opens. Shortweight checks a token against the lender's own written rules, and keeps the list of who holds power over it.</p>
+    <div class="verdict" id="facts" hidden></div>
+    <h2 class="check-title">Check a token before listing it as collateral</h2>
 
     <form id="checkForm" class="check-form" autocomplete="off">
       <label for="addr" class="label">Token address on Robinhood Chain (4663)</label>
