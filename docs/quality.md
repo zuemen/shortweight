@@ -7,7 +7,7 @@ forge 1.7.1, solc 0.8.28. `src/` has not changed since the measurement below, so
 | Check | Result |
 |---|---|
 | `forge test` | 45 passed, 0 failed, 1 skipped (46 total) |
-| Python tests | 37 passed (15 in `test_f3.py`, 22 in `test_reports.py`) |
+| Python tests | 41 passed (15 in `test_f3.py`, 22 in `test_reports.py`, 4 in `test_burn_history.py`) |
 | Fork check, NVDA at block 150,480,131 | Passed in 49 seconds against the public node |
 | Fork check, WETH at block 150,480,880 | Passed in 27 seconds against the public node |
 | Independent recomputation | A separate script that adds up balances without a fork gives the same 5% shortfall, 247.334646 NVDA |

@@ -370,7 +370,7 @@
         <div class="n">1 on ${esc(day(list[0].at))}, ${num(last.holders)} since ${esc(day(last.at))}</div></div>
       <div><div class="k">Missing if one of them burns ${fmt(rep.burnPct)}%</div>
         <div class="v fail">${fmt(rep.shortfall)} <small>${sym}</small></div>
-        <div class="n">${fmt(rep.shortfallUsdg, 0)} USDG that Morpho would owe and not have. Shown on a fork; we have not seen it happen</div></div>
+        <div class="n">${fmt(rep.shortfallUsdg, 0)} USDG that Morpho would owe and not have. Shown on a fork. It has not happened: none of 282,747 burns so far took tokens from Morpho</div></div>
       <div><div class="k">Loan markets opened under the old list</div>
         <div class="v">${num(m.openedWithOneHolder)} <small>/ ${num(m.total)}</small></div>
         <div class="n">opened while 1 address held the role; every token that shares the list, ${esc(day(m.readAtUtc))}</div></div>`;

@@ -14,7 +14,7 @@ An approval has no expiry date. The list of addresses that can burn the collater
 | **247.33 NVDA** | missing from Morpho if one of them burns 5% of what it holds (33,784.86 USDG, shown on a fork) |
 | **30 of 37** | Morpho markets with loans outstanding that were opened when only one address held that role |
 
-Sources and dates: [docs/sources.md](docs/sources.md). We have not seen this power used against a lender, and we have not scanned the chain for it.
+Sources and dates: [docs/sources.md](docs/sources.md). **The power has not been used against a lender.** We read all 282,747 burns of the 65 tokens under the same role list, from the first block to 2 January 2027: every one took tokens from one of three addresses, and none from Morpho.
 
 For tokenized stocks the control is by design. Robinhood's prospectus supplement of 9 November 2026 lets the issuer pass on costs in ways that "may include proportionately reducing the number of Products held by such Investors" ([supplement, p. 1](https://cdn.robinhood.com/assets/robinhood/legal/rhj_base_prospectus_supplement_09_november_2026.pdf)). We have not seen it applied.
 
@@ -34,7 +34,9 @@ The list of people who can do this changes too. The role behind `burn` had one h
 
 Adding operators is ordinary business for an issuer. The point is that an approval describes the list as it was on the day it was given, a Morpho market cannot be changed after it is created, and nothing tells the lender when the list changes.
 
-The burn function is an issuer control behind the token's role registry. This is a capability shown on a fork; we have not scanned the chain for past burns against holders.
+The burn function is an issuer control behind the token's role registry. This is a capability shown on a fork, and so far it is only that.
+
+We looked for it in the past. Up to block 151,750,929 (2 January 2027) the 65 tokens were burned 282,747 times, from three addresses: 282,637 times from one plain account, and 110 times from two contracts that hold the role themselves. Minted minus burned equals the total supply of all 65 tokens to the last unit, so no burn is missing from that count. The chain does not say who runs the plain account. The same file answers how often a rule that stops only when the list has changed would speak up: 3 times in the 215 markets opened by someone who had opened one before ([web/burn-history.json](web/burn-history.json), [tools/burn_history.py](tools/burn_history.py)).
 
 The token is not broken. It does what its issuer designed it to do. The gap is that a lender's written assumptions and a token's actual capabilities are never checked against each other before listing.
 
@@ -114,7 +116,7 @@ On Windows, solc fails when the project path contains non-ASCII characters (`os 
 |---|---|
 | Mutation testing | 8 token variants, 8 of 8 caught ([out-reports/mutation.json](out-reports/mutation.json)) |
 | Foundry tests | 45 passed, 0 failed, 1 skipped (the fork check without `SW_CONFIG`) |
-| Python tests | 37 passed |
+| Python tests | 41 passed |
 | Line coverage of src/ | 100% (97/97) |
 | Branch coverage of src/ | 100% (22/22) |
 | Registry invariants | 3, each 128 runs × depth 32, 0 reverts |

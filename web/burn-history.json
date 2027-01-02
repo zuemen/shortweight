@@ -1,0 +1,45 @@
+{
+ "what": "Every burn of the stock tokens that share NVDA's role registry and are collateral in a Morpho market",
+ "chainId": 4663,
+ "registry": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+ "fromBlock": 0,
+ "toBlock": 151750929,
+ "toTime": "2027-01-02T11:25:47Z",
+ "tokens": 65,
+ "burns": 282747,
+ "mints": 191939,
+ "burnedFrom": [
+  {
+   "address": "0xa8553db0049fc6843c0d00d0efc08d31848e3c74",
+   "burns": 282637,
+   "hasCode": false,
+   "example": "0x15c729f30bfa9b53996a182b433883932bc3ae7b3b674f9c94cc32cb115e3694"
+  },
+  {
+   "address": "0x23e56dfe325da9de90f6e2b1e6f3f5cff76e34c8",
+   "burns": 103,
+   "hasCode": true,
+   "example": "0xa00e7e584fa34577c07715fff3b464abcb943fd03afec3654b88ba63b2d353d1"
+  },
+  {
+   "address": "0x13643b89b19245201b29d556edde5cf18f749c08",
+   "burns": 7,
+   "hasCode": true,
+   "example": "0x88ebd5f39c49b9f5c0990dac3961f106a087e4d8d79bc865d2988ee23e29764e"
+  }
+ ],
+ "distinctAddressesBurnedFrom": 3,
+ "burnedFromMorpho": 0,
+ "supplyNotExplainedByEvents": [],
+ "multiplier": {
+  "belowOne": 0,
+  "one": 41,
+  "aboveOne": 24
+ },
+ "marketOpenings": {
+  "all": 237,
+  "senders": 22,
+  "bySenderWhoOpenedBefore": 215,
+  "afterABurnerListChange": 3
+ }
+}

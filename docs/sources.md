@@ -76,6 +76,21 @@ Method for the supply cap and LLTV: [supply-cap-method.md](supply-cap-method.md)
 | Markets opened against those tokens, by the number of addresses that could mint on the day they were opened | 237: 216 with one, 2 with two, 10 with three, 9 with eight | Block of each CreateMarket event, compared with the RoleGranted and RoleRevoked events for MINTER_ROLE |
 | Of those, markets with loans outstanding | 37 (30 opened with one, 7 with three): 877,536.11 USDG borrowed | `market(bytes32).totalBorrowAssets`, 31 December 2026, 12:59 UTC |
 
+### Past burns
+
+All read by `python -I tools/burn_history.py` (events only, blocks 0 to 151,750,929, 2 January 2027 11:25 UTC) and stored in [web/burn-history.json](../web/burn-history.json).
+
+| Figure | Value | How |
+|---|---|---|
+| Burns of the 65 tokens | 282,747 | `Transfer` events to the zero address |
+| Addresses they were burned from | 3: 0xa855…3c74 (282,637; no code, holds no role), 0x23e5…34c8 (103) and 0x1364…9c08 (7), both contracts with BURNER_ROLE | `from` of those events; one example transaction for each in the file |
+| Burns from Morpho's balance | 0 | Same |
+| Tokens whose supply the events do not explain | 0 of 65 | Minted (191,939 events) minus burned equals `totalSupply()` at the same block, compared as whole numbers |
+| Share multiplier on 2 January | 0 below 1, 41 at 1, 24 above 1 | `uiMultiplier()`; the present value only, not its history |
+| Market openings after a change to the BURNER_ROLE list | 3 of the 215 by a sender who had opened a market before (237 markets, 22 senders) | Sender and block of each `CreateMarket`, compared with every change to BURNER_ROLE. The rule is replayed on paper; the contract in this repo does not have it yet |
+
+Not covered: who runs 0xa855…3c74, and the tokens outside this role registry.
+
 ### The earlier run (report `web/reports/NVDA-127835253.json`)
 
 Fork block 127,835,253 (2026-12-02 02:47:11 UTC). This run read collateral only: ledger 5,038.167687 NVDA, balance 5,067.010582 NVDA. The 28.84 NVDA difference was recorded as unexplained. It was tokens supplied to lend: 28.786843 NVDA, rebuilt on 31 December from Morpho's supply, borrow, repay and withdraw events up to that block (the same method gives 16.005173 for the block above, equal to the direct read). So the 5% shortfall published for that block, 224.507634 NVDA, was too low; with the lending side it is 253.294478 NVDA. The report is kept, with a line saying its shortfall is a lower bound.
